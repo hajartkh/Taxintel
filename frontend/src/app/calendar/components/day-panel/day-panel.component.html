@@ -16,6 +16,9 @@
       @if (e.level) {
         <app-demand-badge [level]="e.level" />
       }
+      @if (e.eventId; as id) {
+        <app-star-button [name]="e.title" [starred]="favorites.eventIds().has(id)" (toggled)="favorites.toggleEvent(id)" />
+      }
       @if (e.agendaId; as id) {
         <button type="button" class="delete" [attr.aria-label]="t('calPage.delete', { title: e.title })" [attr.title]="t('calPage.delete', { title: e.title })" (click)="remove.emit(id)">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

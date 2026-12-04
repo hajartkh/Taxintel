@@ -25,6 +25,12 @@ export const routes: Routes = [
     loadComponent: () => import('./calendar/calendar-page.component').then((m) => m.CalendarPageComponent),
   },
   {
+    path: 'account',
+    title: 'account.title',
+    canActivate: [signedIn],
+    loadComponent: () => import('./account/account.component').then((m) => m.AccountComponent),
+  },
+  {
     path: 'settings',
     title: 'settings.title',
     canActivate: [signedIn],

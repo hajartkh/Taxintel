@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { ClockService } from '../../../core/clock.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
+import { FavoritesService } from '../../../favorites/favorites.service';
+import { StarButtonComponent } from '../../../favorites/star-button.component';
 import { addDays, formatLongDate, formatTime, isSameDay, weekdayShort } from '../../../shared/utils/time';
 import { demandLevel, eventSize, eventsOnDay } from '../../logic/demand-model';
 import { CityEvent } from '../../models/home.models';
@@ -16,13 +18,14 @@ import { DemandBadgeComponent } from '../demand-badge/demand-badge.component';
 @Component({
   selector: 'app-city-calendar',
   standalone: true,
-  imports: [DemandBadgeComponent, RouterLink],
+  imports: [DemandBadgeComponent, RouterLink, StarButtonComponent],
   templateUrl: './city-calendar.component.html',
   styleUrl: './city-calendar.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CityCalendarComponent {
   readonly store = inject(HomeStore);
+  readonly favorites = inject(FavoritesService);
   private readonly clock = inject(ClockService);
   private readonly i18n = inject(I18nService);
   readonly t = this.i18n.t;

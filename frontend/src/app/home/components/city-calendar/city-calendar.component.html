@@ -42,16 +42,21 @@
 
 <div class="events">
   @for (item of items(); track item.event.id) {
-    <button type="button" class="event" [class.active]="item.active" (click)="select(item.event)">
-      <div class="time">
-        <b>{{ item.start }}<span>–</span>{{ item.end }}</b>
-      </div>
-      <div>
-        <div class="name">{{ item.event.name }}</div>
-        <div class="venue">{{ item.event.venue.name }}</div>
-      </div>
-      <app-demand-badge [level]="item.level" />
-    </button>
+    <div class="event-row">
+      <button type="button" class="event" [class.active]="item.active" (click)="select(item.event)">
+        <div class="time">
+          <b>{{ item.start }}<span>–</span>{{ item.end }}</b>
+        </div>
+        <div>
+          <div class="name">{{ item.event.name }}</div>
+          <div class="venue">{{ item.event.venue.name }}</div>
+        </div>
+        <app-demand-badge [level]="item.level" />
+      </button>
+      @if (item.event.dbId; as id) {
+        <app-star-button [name]="item.event.name" [starred]="favorites.eventIds().has(id)" (toggled)="favorites.toggleEvent(id)" />
+      }
+    </div>
   } @empty {
     <div class="empty">{{ t('cal.noEvents') }}</div>
   }

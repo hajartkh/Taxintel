@@ -1,5 +1,6 @@
 import express from 'express';
 import { createAuth } from './auth/auth.js';
+import { createFavorites } from './favorites/favorites.js';
 
 /** The Express app, without database connection or port, so the tests can run it too. */
 export function createApp({ db, sendMail, appUrl }) {
@@ -10,6 +11,7 @@ export function createApp({ db, sendMail, appUrl }) {
   const { router: authRouter, sameOrigin, requireDriver } = createAuth({ db, sendMail, appUrl });
   app.use('/api', sameOrigin);
   app.use('/api/auth', authRouter);
+  app.use('/api/favorites', requireDriver, createFavorites(db));
 
   app.get('/api/health', async (_req, res) => {
     try {

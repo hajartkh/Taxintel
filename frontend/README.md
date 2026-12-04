@@ -17,6 +17,7 @@ Angular 18 (standalone components, signals) met Leaflet voor de kaart.
 |---|---|---|
 | `/` | `home/home.component` | Homepagina chauffeur: heatmap van drukke zones, locatie chauffeur, aanbevolen route, stadskalender. Via de filterknop: lagen aan/uit en kaartstijl (donker of licht) |
 | `/calendar` | `calendar/calendar-page.component` | Maandkalender: stadsevents + eigen agendapunten (toevoegen/verwijderen). Te openen via de titel "City calendar" op de homepagina |
+| `/account` | `account/account.component` | Favoriete events en routes bekijken, hernoemen en verwijderen. Via het accountmenu |
 | `/settings` | `settings/settings.component` | Instellingen: profiel en taal. Via het accountmenu |
 | `/login` | `auth/login.component` | Aanmelden. Alle andere pagina's sturen hierheen als je niet aangemeld bent |
 | `/register` | `auth/register.component` | Account maken |
@@ -51,6 +52,8 @@ src/
     │   └── utils/              tijd, geo en wiskunde-hulpfuncties
     ├── events/events.service.ts  GET /api/events
     ├── calendar/               maandkalender + eigen agenda (AgendaService, localStorage)
+    ├── account/                accountpagina met favorieten
+    ├── favorites/              FavoritesService (/api/favorites) + sterknop
     ├── settings/               instellingenpagina
     ├── auth/                   aanmelden, registreren en wachtwoordreset
     ├── route-finder/           routeplanner-prototype

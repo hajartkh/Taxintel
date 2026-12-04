@@ -3,6 +3,7 @@ import { createApp } from './app.js';
 import { ensureAuthIndexes } from './auth/auth.js';
 import { createMailer } from './auth/mailer.js';
 import { client, db } from './db.js';
+import { ensureFavoriteIndexes } from './favorites/favorites.js';
 
 const PORT = Number(process.env.BACKEND_PORT ?? 8000);
 // Where drivers open the app. Used for the links in mails, so never take this from the request.
@@ -46,6 +47,7 @@ async function seedEvents() {
 }
 
 await ensureAuthIndexes(db);
+await ensureFavoriteIndexes(db);
 await seedEvents();
 
 const server = app.listen(PORT, () => console.log(`API listening on :${PORT}`));

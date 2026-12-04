@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, viewC
 import { ClockService } from '../core/clock.service';
 import { DriverService } from '../core/driver.service';
 import { I18nService } from '../core/i18n/i18n.service';
+import { FavoritesService } from '../favorites/favorites.service';
 import { partOfDay } from '../shared/utils/time';
 import { CityCalendarComponent } from './components/city-calendar/city-calendar.component';
 import { DemandMapComponent } from './components/demand-map/demand-map.component';
@@ -27,6 +28,7 @@ export class HomeComponent {
   readonly trip = inject(TripService);
   readonly driver = inject(DriverService).profile;
   private readonly clock = inject(ClockService);
+  private readonly favorites = inject(FavoritesService);
   readonly t = inject(I18nService).t;
   private readonly mapRef = viewChild.required(DemandMapComponent, { read: ElementRef });
 
@@ -38,7 +40,7 @@ export class HomeComponent {
       case 'paused':
         return this.t('home.resume');
       default:
-        return this.t('home.start');
+        return this.t(this.favorites.chosenRoute() ? 'rf.start' : 'home.start');
     }
   });
 

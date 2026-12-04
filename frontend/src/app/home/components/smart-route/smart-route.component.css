@@ -4,6 +4,8 @@
 h2 { margin: 0; }
 .sub { color: var(--tx-muted); font-size: 13px; margin-top: 3px; }
 
+.recommended { margin-top: 3px; padding: 0; border: 0; background: none; color: var(--tx-yellow); font-size: 13px; }
+
 .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 12px; }
 .summary div { padding: 10px; border: 1px solid var(--tx-line); border-radius: 10px; background: var(--tx-card); }
 .summary b { display: block; font-size: 17px; }

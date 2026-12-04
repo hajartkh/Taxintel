@@ -31,8 +31,9 @@ export class CityDataService {
       expectedAttendance?: number;
       venue: { name: string; location: { coordinates: [number, number] } };
     }>>('/api/events').pipe(
-      map((events) => events.map((event) => ({
-        id: Number.parseInt(event._id.slice(-6).replace(/\D/g, '') || '0', 10) || 0,
+      map((events) => events.map((event, index) => ({
+        id: index + 1, // only has to be unique within this list; dbId is the lasting id
+        dbId: event._id,
         name: event.title,
         venue: {
           id: event._id,

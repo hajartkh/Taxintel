@@ -1,0 +1,24 @@
+:host { flex: 1; min-height: 0; overflow-y: auto; display: block; }
+
+.wrap { max-width: 640px; margin: 0 auto; padding: 28px 20px 40px; }
+.back { display: inline-flex; align-items: center; gap: 6px; color: var(--tx-muted); font-size: 13px; font-weight: 700; text-decoration: none; }
+.back:hover { color: var(--tx-yellow); }
+h1 { margin: 10px 0 2px; font-size: 26px; font-weight: 800; }
+.driver { margin: 0 0 20px; color: var(--tx-muted); }
+.error { color: var(--tx-red); font-size: 14px; }
+
+.card { margin-bottom: 16px; padding: 18px; border: 1px solid var(--tx-line); border-radius: var(--tx-radius); background: var(--tx-panel); }
+h2 { margin: 0 0 8px; color: var(--tx-muted); }
+ul { margin: 0; padding: 0; list-style: none; }
+li { padding: 10px 0; display: flex; align-items: center; gap: 10px; }
+li + li { border-top: 1px solid var(--tx-line); }
+.past .text { opacity: 0.55; }
+.text { flex: 1; min-width: 0; }
+.name { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.detail, .empty { color: var(--tx-muted); font-size: 13px; }
+.detail { margin-top: 2px; }
+
+input { width: 100%; padding: 2px 0; border: 0; border-bottom: 1px dashed var(--tx-line-strong); background: none; color: var(--tx-text); font-family: inherit; }
+input:focus { border-color: var(--tx-yellow); outline: none; }
+.show, .error button { padding: 7px 10px; border: 1px solid var(--tx-line); border-radius: 8px; background: var(--tx-card); color: var(--tx-text); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.show:hover { border-color: var(--tx-yellow); }
