@@ -49,6 +49,7 @@ export class HomeStore {
   // ---------- Data ----------
   readonly events = toSignal(this.cityData.getEvents(), { initialValue: [] as CityEvent[] });
   readonly busyAreas = toSignal(this.cityData.getBusyAreas(), { initialValue: [] as BusyArea[] });
+  readonly busyAreasError = this.cityData.busyAreasError.asReadonly();
   readonly venues = toSignal(this.cityData.getVenues(), { initialValue: [] as Venue[] });
 
   // ---------- UI state ----------

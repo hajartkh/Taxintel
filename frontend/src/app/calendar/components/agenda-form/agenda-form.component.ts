@@ -4,10 +4,10 @@ import { I18nService } from '../../../core/i18n/i18n.service';
 import { toIsoDate } from '../../../shared/utils/time';
 import { AgendaService } from '../../agenda.service';
 
-/** "Until" must be later than "From" when both are filled in. */
+/** "Until" must be later than "From" when both are filled in. UNLESS it's across 12am*/
 function endAfterStart(group: AbstractControl): ValidationErrors | null {
   const { start, end } = group.value as { start: string; end: string };
-  return start && end && end <= start ? { endBeforeStart: true } : null;
+  return start && end && end === start ? { endBeforeStart: true } : null;
 }
 
 /** Form to add an item to the driver's own agenda. The date follows the selected day. */

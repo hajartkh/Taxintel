@@ -4960,5 +4960,68 @@
     },
     "fetchedAt": "2026-10-23 14:23:28.096482+00:00",
     "endsAt": "2026-11-07 22:30:00+01:00"
+  },
+  {
+    "source": "allevents",
+    "externalId": "taxintel-custom-20261204-winter-lights",
+    "title": "TaxIntel Demo: Winter Lights Gathering",
+    "description": "Fictitious custom demo event for testing the event-to-map flow.",
+    "category": "festival",
+    "startsAt": "2026-12-04T18:30:00+01:00",
+    "endsAt": "2026-12-04T20:00:00+01:00",
+    "endsAtEstimated": false,
+    "expectedAttendance": 1500,
+    "venue": {
+      "name": "Groenplaats",
+      "address": "Groenplaats, 2000 Antwerpen, Belgium",
+      "city": "Antwerp",
+      "location": {
+        "type": "Point",
+        "coordinates": [4.3997, 51.2194]
+      }
+    },
+    "fetchedAt": "2026-12-04T16:20:00+01:00"
+  },
+  {
+    "source": "allevents",
+    "externalId": "taxintel-custom-20261204-acoustic-session",
+    "title": "TaxIntel Demo: Acoustic Session",
+    "description": "Fictitious custom demo event for testing the event-to-map flow.",
+    "category": "concert",
+    "startsAt": "2026-12-04T19:15:00+01:00",
+    "endsAt": "2026-12-04T21:00:00+01:00",
+    "endsAtEstimated": false,
+    "expectedAttendance": 450,
+    "venue": {
+      "name": "De Roma",
+      "address": "Turnhoutsebaan 286, 2140 Antwerpen, Belgium",
+      "city": "Antwerp",
+      "location": {
+        "type": "Point",
+        "coordinates": [4.4358, 51.2143]
+      }
+    },
+    "fetchedAt": "2026-12-04T16:20:00+01:00"
+  },
+  {
+    "source": "allevents",
+    "externalId": "taxintel-custom-20261204-evening-art-walk",
+    "title": "TaxIntel Demo: Evening Art Walk",
+    "description": "Fictitious custom demo event for testing the event-to-map flow.",
+    "category": "culture",
+    "startsAt": "2026-12-04T20:00:00+01:00",
+    "endsAt": "2026-12-04T22:00:00+01:00",
+    "endsAtEstimated": false,
+    "expectedAttendance": 300,
+    "venue": {
+      "name": "MAS",
+      "address": "Hanzestedenplaats 1, 2000 Antwerpen, Belgium",
+      "city": "Antwerp",
+      "location": {
+        "type": "Point",
+        "coordinates": [4.4041, 51.2282]
+      }
+    },
+    "fetchedAt": "2026-12-04T16:20:00+01:00"
   }
 ]

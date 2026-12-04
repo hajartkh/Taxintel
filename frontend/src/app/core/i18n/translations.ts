@@ -83,7 +83,8 @@ const en = {
   'form.note': 'Note',
   'form.notePlaceholder': 'Optional',
   'form.save': 'Add to agenda',
-  'form.endBeforeStart': 'The end time must be after the start time.',
+  'form.endBeforeStart': 'End time must differ from start time; an earlier time means the next day.',
+  'data.stationsUnavailable': 'Station locations could not be loaded.',
 
   // Home page, map, route (added for the full translation)
   'page.home': 'Driver home',
@@ -264,7 +265,8 @@ const nl: Record<TranslationKey, string> = {
   'form.note': 'Notitie',
   'form.notePlaceholder': 'Optioneel',
   'form.save': 'Toevoegen aan agenda',
-  'form.endBeforeStart': 'De eindtijd moet na de starttijd liggen.',
+  'form.endBeforeStart': 'De eindtijd moet verschillen van de starttijd; een vroeger uur betekent de volgende dag.',
+  'data.stationsUnavailable': 'Stationslocaties konden niet worden geladen.',
 
   // Home page, map, route (added for the full translation)
   'page.home': 'Startpagina chauffeur',
@@ -436,7 +438,8 @@ const fr: Record<TranslationKey, string> = {
   'form.note': 'Note',
   'form.notePlaceholder': 'Facultatif',
   'form.save': 'Ajouter à l’agenda',
-  'form.endBeforeStart': 'L’heure de fin doit suivre l’heure de début.',
+  'form.endBeforeStart': 'L’heure de fin doit être différente de l’heure de début ; une heure plus tôt signifie le lendemain.',
+  'data.stationsUnavailable': 'Impossible de charger les emplacements des gares.',
 
   // Home page, map, route (added for the full translation)
   'page.home': 'Accueil chauffeur',

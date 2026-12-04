@@ -111,7 +111,7 @@ Alle dummy data zit op twee plaatsen. De componenten hoeven niet te veranderen a
 
 | Bestand | Nu | Later |
 |---|---|---|
-| `home/data/city-data.service.ts` | huidige: events via `GET /api/events`; mock alleen bij een backendfout | iRail en overige backendbronnen |
+| `home/data/city-data.service.ts` | events via `GET /api/events`; unieke venues daaruit afgeleid; opgevolgde stations via `GET /ai/irail/stations` | De Lijn en overige backendbronnen |
 | `core/driver.service.ts` | vaste chauffeur "Sam Peeters" | profiel na inloggen |
 | `core/notifications/notification.service.ts` | vier vaste meldingen (gelezen-status enkel in het geheugen) | meldingen van de backend (zelfde vorm: vertaalsleutel + parameters) |
 | `calendar/agenda.service.ts` | eigen agendapunten in `localStorage` (`taxintel.agenda`) | endpoint voor agendapunten per chauffeur |
@@ -121,7 +121,7 @@ Koppeling met de databronnen:
 | Methode | Endpoint | Bron |
 |---|---|---|
 | `getEvents()` | `GET /api/events` | UiTdatabank, Ticketmaster, AllEvents |
-| `getBusyAreas()` | `GET /irail/crowding` | iRail (later ook De Lijn) |
+| `getBusyAreas()` | `GET /ai/irail/stations?tracked=true` | iRail-stationlocaties; tijdsafhankelijke drukte via de AI-hotspotlaag |
 
 Het vraagmodel (`home/logic/demand-model.ts`) is een tijdelijke schatting. Vervang het door de voorspellingen
 van het AI-model; de heatmap en de aanbevolen route gebruiken enkel de uitkomst (`Hotspot[]`).
