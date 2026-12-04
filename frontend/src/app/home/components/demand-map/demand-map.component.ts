@@ -280,6 +280,9 @@ export class DemandMapComponent implements AfterViewInit {
       const message = this.store.aiHotspotsError();
       if (message) this.toast.show(message);
     }, { injector });
+    effect(() => {
+      if (this.store.busyAreasError()) this.toast.show(this.i18n.t('data.stationsUnavailable'));
+    }, { injector });
     effect(() => this.renderEvents(this.store.dayEvents(), this.store.layers().events), { injector });
     effect(() => this.renderRoute(this.trip.route(), this.store.layers().route), { injector });
     effect(() => this.renderDriver(this.trip.driverPosition()), { injector });
