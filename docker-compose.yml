@@ -43,6 +43,12 @@ services:
       MONGO_DB: ${MONGO_DB}
       MONGO_APP_USER: ${MONGO_APP_USER}
       MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD}
+      APP_URL: ${APP_URL:-http://localhost:${FRONTEND_PORT:-4200}}   # links in mails + toegelaten origin
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-}
       GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
       EVENTS_API_KEY: ${EVENTS_API_KEY:-}
       DELIJN_API_KEY: ${DELIJN_API_KEY:-}

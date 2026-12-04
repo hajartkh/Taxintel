@@ -1,0 +1,24 @@
+/* Shared by the login, forgot password and reset password pages */
+:host { flex: 1; min-height: 0; overflow-y: auto; display: grid; place-items: center; padding: 40px 20px; }
+.card { width: 100%; max-width: 380px; padding: 28px 24px; border: 1px solid var(--tx-line); border-radius: 16px; background: var(--tx-panel); }
+h1 { margin: 0; font-size: 22px; font-weight: 800; }
+p { margin: 6px 0 0; color: var(--tx-muted); font-size: 14px; line-height: 1.5; }
+form { margin-top: 20px; }
+label { display: block; margin: 14px 0 6px; font-size: 13px; font-weight: 700; }
+input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--tx-line-strong);
+  border-radius: 10px;
+  background: var(--tx-card);
+  color: var(--tx-text);
+  font: inherit;
+  font-size: 16px; /* smaller makes iPhones zoom in */
+}
+input:focus-visible { outline: 2px solid var(--tx-yellow); outline-offset: 1px; }
+.hint { font-size: 12px; }
+.error { margin-top: 14px; color: var(--tx-red); font-weight: 700; }
+button { width: 100%; margin-top: 20px; padding: 13px; border: 0; border-radius: var(--tx-radius); background: var(--tx-yellow); color: #000; font-weight: 800; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--tx-text); outline-offset: 2px; }
+.link { display: block; margin-top: 18px; color: var(--tx-muted); font-size: 13px; font-weight: 700; text-align: center; }
+.link:hover { color: var(--tx-yellow); }

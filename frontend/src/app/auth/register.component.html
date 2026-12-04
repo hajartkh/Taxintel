@@ -1,0 +1,34 @@
+<div class="card">
+  <h1>{{ t('auth.register.title') }}</h1>
+
+  <form (ngSubmit)="submit()">
+    <label for="name">{{ t('auth.register.name') }}</label>
+    <input id="name" name="name" autocomplete="name" required maxlength="60" [(ngModel)]="name" />
+
+    <label for="email">{{ t('auth.email') }}</label>
+    <input id="email" name="email" type="email" autocomplete="username" required [(ngModel)]="email" />
+
+    <label for="password">{{ t('auth.password') }}</label>
+    <input
+      id="password"
+      name="password"
+      type="password"
+      autocomplete="new-password"
+      required
+      maxlength="128"
+      aria-describedby="hint"
+      [(ngModel)]="password"
+    />
+    <p class="hint" id="hint">{{ t('auth.reset.hint') }}</p>
+
+    <label for="repeat">{{ t('auth.reset.repeat') }}</label>
+    <input id="repeat" name="repeat" type="password" autocomplete="new-password" required [(ngModel)]="repeat" />
+
+    @if (error(); as key) {
+      <p class="error" role="alert">{{ t(key) }}</p>
+    }
+    <button type="submit" [disabled]="busy()">{{ t('auth.register.submit') }}</button>
+  </form>
+
+  <a class="link" routerLink="/login">{{ t('auth.register.login') }}</a>
+</div>

@@ -10,6 +10,7 @@ zodat de backend `$near` / `$geoWithin` kan doen ("events binnen 5 km van mijn p
 
 ```
 drivers ──< savedLocations
+   ├──< sessions, passwordResets   (indexen: Express maakt ze bij het opstarten)
    │  └──< driverLists ──> (events | savedLocations)
    ├──< routes ──> events
    └──< driverPositions
@@ -21,6 +22,8 @@ apiCache  (los, cache van externe API's)
 | Collectie | Wat | Bron | Board | Belangrijkste indexen |
 |---|---|---|---|---|
 | `drivers` | Chauffeurs + voorkeuren | App | - | `email` uniek |
+| `sessions` | Aangemelde chauffeurs (`_id` = hash van de cookie) | Express | - | `driverId`, TTL op `expiresAt` |
+| `passwordResets` | Openstaande resetlinks (`_id` = hash van de token) | Express | - | `driverId`, TTL op `expiresAt` |
 | `events` | Events met datum, uur, locatie | Events API / manueel | #4, #6 | `venue.location` 2dsphere, `startsAt`, `source+externalId` uniek |
 | `savedLocations` | Bewaarde locaties van een chauffeur | App | Could | `driverId+createdAt`, 2dsphere |
 | `driverLists` | Eigen lijsten (events + locaties) | App | Opgeslagen | `driverId+name` uniek |

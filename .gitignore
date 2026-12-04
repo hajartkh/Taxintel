@@ -20,3 +20,6 @@ Thumbs.db
 
 node_modules
 dist
+
+# Claude Code (persoonlijk)
+.claude/settings.local.json

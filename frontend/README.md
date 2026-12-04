@@ -18,7 +18,9 @@ Angular 18 (standalone components, signals) met Leaflet voor de kaart.
 | `/` | `home/home.component` | Homepagina chauffeur: heatmap van drukke zones, locatie chauffeur, aanbevolen route, stadskalender. Via de filterknop: lagen aan/uit en kaartstijl (donker of licht) |
 | `/calendar` | `calendar/calendar-page.component` | Maandkalender: stadsevents + eigen agendapunten (toevoegen/verwijderen). Te openen via de titel "City calendar" op de homepagina |
 | `/settings` | `settings/settings.component` | Instellingen: profiel en taal. Via het accountmenu |
-| `/signed-out` | `signed-out/signed-out.component` | Na "Afmelden" (placeholder tot er een echte login is) |
+| `/login` | `auth/login.component` | Aanmelden. Alle andere pagina's sturen hierheen als je niet aangemeld bent |
+| `/register` | `auth/register.component` | Account maken |
+| `/forgot-password`, `/reset-password` | `auth/…` | Resetlink aanvragen en nieuw wachtwoord kiezen |
 | `/route-finder` | `route-finder/route-finder.component` | Eerste routeplanner (prototype uit `main.html`) |
 
 De pagina's worden lazy geladen (`app.routes.ts`): Leaflet wordt pas gedownload als een kaartpagina opent.
@@ -42,14 +44,15 @@ src/
     │   ├── i18n/               taal (EN/NL/FR): I18nService + translations.ts
     │   ├── notifications/      meldingen van de chauffeur (dummy)
     │   ├── clock.service.ts    huidige tijd als signal
-    │   └── driver.service.ts   ingelogde chauffeur (dummy) + aan/afmelden
+    │   ├── driver.service.ts   ingelogde chauffeur + aan/afmelden
+    │   └── session.interceptor.ts  terug naar /login als de sessie vervallen is
     ├── shared/
     │   ├── leaflet/            Leaflet + plugins laden (zie "Leaflet-plugins")
     │   └── utils/              tijd, geo en wiskunde-hulpfuncties
     ├── events/events.service.ts  GET /api/events
     ├── calendar/               maandkalender + eigen agenda (AgendaService, localStorage)
     ├── settings/               instellingenpagina
-    ├── signed-out/             pagina na afmelden
+    ├── auth/                   aanmelden, registreren en wachtwoordreset
     ├── route-finder/           routeplanner-prototype
     └── home/                   homepagina chauffeur
         ├── home.component.*    pagina-layout (begroeting, kaart, zijpaneel)
@@ -112,7 +115,7 @@ Alle dummy data zit op twee plaatsen. De componenten hoeven niet te veranderen a
 | Bestand | Nu | Later |
 |---|---|---|
 | `home/data/city-data.service.ts` | huidige: events via `GET /api/events`; mock alleen bij een backendfout | iRail en overige backendbronnen |
-| `core/driver.service.ts` | vaste chauffeur "Sam Peeters" | profiel na inloggen |
+| `core/driver.service.ts` | naam van de ingelogde chauffeur; verdiensten en ritten zijn vast | verdiensten en ritten van de backend |
 | `core/notifications/notification.service.ts` | vier vaste meldingen (gelezen-status enkel in het geheugen) | meldingen van de backend (zelfde vorm: vertaalsleutel + parameters) |
 | `calendar/agenda.service.ts` | eigen agendapunten in `localStorage` (`taxintel.agenda`) | endpoint voor agendapunten per chauffeur |
 
