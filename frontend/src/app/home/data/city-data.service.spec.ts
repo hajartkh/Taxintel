@@ -93,7 +93,7 @@ describe('CityDataService', () => {
         lat: 51.2172,
         lng: 4.421,
         kind: 'station',
-        weight: 0.5,
+        weight: 0.05,
         spread: 250,
       },
     ]);
