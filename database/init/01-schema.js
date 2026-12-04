@@ -88,6 +88,42 @@ db.events.createIndex({ "venue.location": "2dsphere" });                  // eve
 db.events.createIndex({ startsAt: 1 });                                   // kalender (#4)
 db.events.createIndex({ source: 1, externalId: 1 }, { unique: true, partialFilterExpression: { externalId: { $exists: true } } });
 
+// ---------- Startdata voor demo ----------
+// Alleen bij een lege data-volume en na het aanmaken van de events-collectie uitvoeren.
+try {
+  const seedPath = "/seed-data/events.json";
+  const seed = JSON.parse(cat(seedPath));
+  let inserted = 0;
+  for (const raw of seed) {
+    const event = {
+      source: "allevents",
+      externalId: String(raw.externalId || raw.id || ""),
+      title: raw.title || raw.name,
+      description: raw.description,
+      category: raw.category || "overig",
+      startsAt: raw.startsAt ? new Date(raw.startsAt) : null,
+      endsAt: raw.endsAt ? new Date(raw.endsAt) : null,
+      endsAtEstimated: raw.endsAtEstimated,
+      expectedAttendance: raw.expectedAttendance,
+      venue: raw.venue,
+      url: raw.url,
+      raw: raw.raw,
+      fetchedAt: raw.fetchedAt ? new Date(raw.fetchedAt) : new Date(),
+    };
+    if (!event.externalId || !event.title || !event.startsAt || isNaN(event.startsAt.valueOf()) || !event.venue) continue;
+    if (event.endsAt && isNaN(event.endsAt.valueOf())) delete event.endsAt;
+    const result = db.events.updateOne(
+      { source: event.source, externalId: event.externalId },
+      { $set: event },
+      { upsert: true },
+    );
+    if (result.upsertedCount) inserted++;
+  }
+  print(`TaxIntel seed: ${seed.length} events gelezen, ${inserted} toegevoegd`);
+} catch (error) {
+  print(`TaxIntel seed: events.json kon niet worden geladen: ${error}`);
+}
+
 // ---------- savedLocations: bewaarde locaties van een chauffeur ----------
 create("savedLocations", {
   bsonType: "object",

@@ -84,6 +84,7 @@ export class HomeStore {
     toObservable(this.forecastTime).pipe(debounceTime(250), switchMap((time) => this.ai.getHotspots(time))),
     { initialValue: null },
   );
+  readonly aiHotspotsError = this.ai.error.asReadonly();
   readonly dayEvents = computed(() => eventsOnDay(this.events(), this.day()));
   readonly hasHiddenLayers = computed(() => Object.values(this.layers()).some((visible) => !visible));
   readonly places = computed<Place[]>(() => [

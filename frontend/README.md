@@ -6,7 +6,7 @@ Angular 18 (standalone components, signals) met Leaflet voor de kaart.
 
 | Wat | Commando | Resultaat |
 |---|---|---|
-| Lokaal, met hot reload | `npm install` en daarna `npm start` | http://localhost:4200 – `/api` gaat via `proxy.conf.json` naar de backend op `localhost:8000` |
+| Lokaal, met hot reload | `npm install` en daarna `npm start` | http://localhost:4200 – `/api` gaat naar Express op `localhost:8000`, `/ai` naar FastAPI op `localhost:8001` via `proxy.conf.json` |
 | Via Docker | `docker compose up frontend` (vanuit de hoofdmap) | http://localhost:4200 |
 | Productie-build | `npm run build` | `dist/frontend/browser/` |
 | Unit tests | `npm test` (Karma + Jasmine, Chrome nodig) | |
@@ -111,7 +111,7 @@ Alle dummy data zit op twee plaatsen. De componenten hoeven niet te veranderen a
 
 | Bestand | Nu | Later |
 |---|---|---|
-| `home/data/city-data.service.ts` | `of(...)` met data uit `mock-city-data.ts` | `HttpClient`-calls naar de backend, gemapt naar de modellen in `home/models/home.models.ts` |
+| `home/data/city-data.service.ts` | huidige: events via `GET /api/events`; mock alleen bij een backendfout | iRail en overige backendbronnen |
 | `core/driver.service.ts` | vaste chauffeur "Sam Peeters" | profiel na inloggen |
 | `core/notifications/notification.service.ts` | vier vaste meldingen (gelezen-status enkel in het geheugen) | meldingen van de backend (zelfde vorm: vertaalsleutel + parameters) |
 | `calendar/agenda.service.ts` | eigen agendapunten in `localStorage` (`taxintel.agenda`) | endpoint voor agendapunten per chauffeur |
