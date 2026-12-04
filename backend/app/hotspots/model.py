@@ -5,7 +5,7 @@ Uitleg en keuzes: notes.md
 
 from collections import Counter
 from dataclasses import dataclass
-from math import asin, ceil, cos, exp, radians, sin, sqrt
+from math import asin, ceil, cos, exp, isfinite, radians, sin, sqrt
 
 import h3
 
@@ -44,6 +44,8 @@ def heatmap(sources: list[Source]) -> dict[str, dict]:
     heat: dict[str, dict] = {}
     for s in sources:
         if s.points <= 0:
+            continue
+        if not isfinite(s.sigma_m) or s.sigma_m <= 0:
             continue
         center = h3.latlng_to_cell(s.lat, s.lng, RESOLUTION)
         k = max(1, ceil(3 * s.sigma_m / CELL_SPACING_M))  # tot 3 sigma

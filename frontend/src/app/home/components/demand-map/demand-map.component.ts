@@ -276,6 +276,10 @@ export class DemandMapComponent implements AfterViewInit {
     effect(() => this.applyTheme(this.store.mapTheme()), { injector });
     effect(() => this.renderHeat(this.store.hotspots(), this.store.layers().heat), { injector });
     effect(() => this.renderAi(this.store.aiHotspots(), this.store.layers().ai), { injector });
+    effect(() => {
+      const message = this.store.aiHotspotsError();
+      if (message) this.toast.show(message);
+    }, { injector });
     effect(() => this.renderEvents(this.store.dayEvents(), this.store.layers().events), { injector });
     effect(() => this.renderRoute(this.trip.route(), this.store.layers().route), { injector });
     effect(() => this.renderDriver(this.trip.driverPosition()), { injector });

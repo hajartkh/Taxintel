@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, of } from 'rxjs';
+import { Injectable, inject, signal } from '@angular/core';
+import { Observable, catchError, of, tap } from 'rxjs';
 
 /** Why a hotspot is busy: a station or event and its share of the demand. */
 export interface AiHotspotSource {
@@ -44,12 +44,19 @@ export interface AiHotspotResult {
 @Injectable({ providedIn: 'root' })
 export class AiHotspotsService {
   private readonly http = inject(HttpClient);
+  readonly error = signal<string | null>(null);
 
   /** Hotspots for the hour starting at `from`; null when the AI service is not running. */
   getHotspots(from: Date, minutes = 60): Observable<AiHotspotResult | null> {
     const to = new Date(from.getTime() + minutes * 60_000);
     return this.http
       .get<AiHotspotResult>('/ai/hotspots', { params: { from: from.toISOString(), to: to.toISOString() } })
-      .pipe(catchError(() => of(null)));
+      .pipe(
+        tap(() => this.error.set(null)),
+        catchError(() => {
+          this.error.set('AI-hotspots konden niet worden geladen');
+          return of(null);
+        }),
+      );
   }
 }

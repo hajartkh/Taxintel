@@ -1,7 +1,7 @@
 # ---- dev: ng serve met hot reload (gebruikt door docker-compose) ----
 FROM node:22-alpine AS dev
 WORKDIR /app
-RUN npm install -g @angular/cli@20
+RUN npm install -g @angular/cli@18
 EXPOSE 4200
 
 # ---- build: productie-build van de Angular app ----

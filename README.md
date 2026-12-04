@@ -7,7 +7,7 @@ Slimme app voor taxichauffeurs: events op de kaart, A*-route naar een event en A
 
 ```
 frontend/   Angular 18 + Leaflet (heatmap, aanbevolen route, stadskalender) - zie frontend/README.md
-backend/    Python API (FastAPI) - één laag tussen app, AI-model, database en externe API's
+backend/    Express API op poort 8000; Python FastAPI/AI-service op poort 8001
 database/   MongoDB init (validators + indexen) en SCHEMA.md
 ```
 
@@ -16,7 +16,7 @@ database/   MongoDB init (validators + indexen) en SCHEMA.md
 Vereist: Docker Desktop.
 
 ```bash
-cp .env.example .env              # wachtwoorden en API-keys invullen
+# Vul eerst .env in
 docker compose up --build         # frontend, backend, mongo
 docker compose --profile tools up # + mongo-express (DB bekijken)
 ```
@@ -24,7 +24,8 @@ docker compose --profile tools up # + mongo-express (DB bekijken)
 | Service | URL |
 |---|---|
 | Frontend | http://localhost:4200 |
-| Backend | http://localhost:8000 (docs: `/docs`) |
+| Express-backend | http://localhost:8000 |
+| FastAPI/AI-service | http://localhost:8001 (docs: `/docs`) |
 | MongoDB | `mongodb://localhost:27017` |
 | mongo-express | http://localhost:8081 |
 
@@ -41,8 +42,8 @@ Angular 18-app in `frontend/`, details in [`frontend/README.md`](frontend/README
 | `/` | Homepagina chauffeur: heatmap van drukke zones in Antwerpen, locatie van de chauffeur, aanbevolen route langs de drukke zones, stadskalender met events |
 | `/route-finder` | Eerste routeplanner (prototype) |
 
-De homepagina draait nog op **dummy data** (`frontend/src/app/home/data/`). Overschakelen naar de backend gebeurt in
-één service (`CityDataService`), zie de frontend-README.
+De homepage haalt events via `/api/events`; bij een onbereikbaar backend-endpoint gebruikt `CityDataService`
+tijdelijk mockdata. AI-hotspots worden via `/ai/hotspots` geladen.
 
 Lokaal zonder Docker: `cd frontend && npm install && npm start`.
 
@@ -91,7 +92,9 @@ Na een wijziging in `.env`: `docker compose up -d backend`.
 
 ### Endpoints
 
-Interactieve documentatie (alles uitproberen): http://localhost:8000/docs
+Interactieve Express-health: http://localhost:8000/api/health
+
+Interactieve iRail/AI-documentatie (alles uitproberen): http://localhost:8001/docs
 
 | Methode | Endpoint | Wat |
 |---|---|---|
@@ -100,7 +103,7 @@ Interactieve documentatie (alles uitproberen): http://localhost:8000/docs
 | `GET` | `/irail/movements` | Ruwe treinbewegingen (trainingsdata voor het AI-model) |
 | `GET` | `/irail/stations` | Stations met locatie; `?tracked=true` = enkel de opgevolgde stations |
 | `GET` | `/irail/disturbances` | Actieve storingen en geplande werken; `?station=<id>` om te filteren |
-| `POST` | `/irail/collect` | Nu meteen een ophaalronde draaien; `?hours=1..6` = hoeveel uur vooruit. **Niet via de adresbalk** (dat is een GET → `Method Not Allowed`), wel via `/docs` → *Try it out* of `curl -X POST "http://localhost:8000/irail/collect?hours=1"` |
+| `POST` | `/irail/collect` | Nu meteen een ophaalronde draaien; `?hours=1..6` = hoeveel uur vooruit. **Niet via de adresbalk** (dat is een GET → `Method Not Allowed`), wel via `/docs` op `http://localhost:8001/docs` → *Try it out* of `curl -X POST "http://localhost:8001/irail/collect?hours=1"` |
 
 Parameters van `/irail/crowding` en `/irail/movements`:
 
@@ -129,12 +132,12 @@ Tekst zoals `1 uur geleden` werkt niet en geeft een `422` met uitleg.
 Voorbeelden:
 
 ```
-http://localhost:8000/irail/crowding
-http://localhost:8000/irail/crowding?station=BE.NMBS.008821006&bucket=30
-http://localhost:8000/irail/crowding?from=-1h&to=3h&station=BE.NMBS.008821006&bucket=60
-http://localhost:8000/irail/crowding?from=2026-10-30T17:00&to=2026-10-30T23:00&bucket=15
-http://localhost:8000/irail/movements?station=BE.NMBS.008821121&limit=200
-http://localhost:8000/irail/stations?tracked=true
+http://localhost:8001/irail/crowding
+http://localhost:8001/irail/crowding?station=BE.NMBS.008821006&bucket=30
+http://localhost:8001/irail/crowding?from=-1h&to=3h&station=BE.NMBS.008821006&bucket=60
+http://localhost:8001/irail/crowding?from=2026-10-30T17:00&to=2026-10-30T23:00&bucket=15
+http://localhost:8001/irail/movements?station=BE.NMBS.008821121&limit=200
+http://localhost:8001/irail/stations?tracked=true
 ```
 
 Een record van `/irail/crowding`:

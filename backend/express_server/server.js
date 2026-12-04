@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import express from 'express';
 import { MongoClient } from 'mongodb';
+import fs from 'node:fs';
 
 // ---------- Config ----------
 // Load the root .env (backend/express_server -> project root).
@@ -43,6 +44,41 @@ console.log(`Connected to MongoDB "${MONGO_DB}" at ${MONGO_HOST}:${MONGO_PORT}`)
 const app = express();
 app.use(express.json());
 
+async function seedEvents() {
+  if (!fs.existsSync('/seed-events.json')) return;
+  const seed = JSON.parse(fs.readFileSync('/seed-events.json', 'utf8'));
+  let inserted = 0;
+  for (const raw of seed) {
+    const externalId = String(raw.externalId || '');
+    if (!externalId || !raw.title || !raw.startsAt || !raw.venue) continue;
+    const startsAt = new Date(raw.startsAt);
+    const endsAt = raw.endsAt ? new Date(raw.endsAt) : undefined;
+    if (Number.isNaN(startsAt.valueOf())) continue;
+    const event = {
+      source: 'allevents',
+      externalId,
+      title: raw.title,
+      description: raw.description,
+      category: raw.category || 'overig',
+      startsAt,
+      ...(endsAt && !Number.isNaN(endsAt.valueOf()) ? { endsAt } : {}),
+      ...(typeof raw.endsAtEstimated === 'boolean' ? { endsAtEstimated: raw.endsAtEstimated } : {}),
+      ...(Number.isInteger(raw.expectedAttendance) ? { expectedAttendance: raw.expectedAttendance } : {}),
+      venue: raw.venue,
+      ...(raw.url ? { url: raw.url } : {}),
+      ...(raw.raw ? { raw: raw.raw } : {}),
+      fetchedAt: raw.fetchedAt ? new Date(raw.fetchedAt) : new Date(),
+    };
+    const result = await db.collection('events').updateOne(
+      { source: event.source, externalId: event.externalId },
+      { $set: event },
+      { upsert: true },
+    );
+    if (result.upsertedCount) inserted++;
+  }
+  console.log(`Seeded ${inserted} of ${seed.length} events`);
+}
+
 app.get('/api/health', async (_req, res) => {
   try {
     await db.command({ ping: 1 });
@@ -56,7 +92,24 @@ app.get('/api/events', async (_req, res) => {
   try {
     const events = await db
       .collection('events')
-      .find({}, { projection: { name: 1, lat: 1, lng: 1 } })
+      .find(
+        {},
+        {
+          projection: {
+            source: 1,
+            externalId: 1,
+            title: 1,
+            description: 1,
+            category: 1,
+            startsAt: 1,
+            endsAt: 1,
+            endsAtEstimated: 1,
+            expectedAttendance: 1,
+            venue: 1,
+            url: 1,
+          },
+        },
+      )
       .limit(200)
       .toArray();
     res.json(events);
@@ -65,6 +118,8 @@ app.get('/api/events', async (_req, res) => {
     res.status(500).json({ error: 'Failed to load events' });
   }
 });
+
+await seedEvents();
 
 const server = app.listen(PORT, () => console.log(`API listening on :${PORT}`));
 
