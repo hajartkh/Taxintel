@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { I18nService } from '../../../core/i18n/i18n.service';
+import { FavoritesService } from '../../../favorites/favorites.service';
+import { StarButtonComponent } from '../../../favorites/star-button.component';
 import { formatTime } from '../../../shared/utils/time';
 import { HOME_CONFIG } from '../../home.config';
 import { demandLevel } from '../../logic/demand-model';
@@ -11,13 +13,14 @@ import { DemandBadgeComponent } from '../demand-badge/demand-badge.component';
 @Component({
   selector: 'app-smart-route',
   standalone: true,
-  imports: [DemandBadgeComponent],
+  imports: [DemandBadgeComponent, StarButtonComponent],
   templateUrl: './smart-route.component.html',
   styleUrl: './smart-route.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SmartRouteComponent {
   readonly trip = inject(TripService);
+  readonly favorites = inject(FavoritesService);
   private readonly store = inject(HomeStore);
   readonly i18n = inject(I18nService);
   readonly t = this.i18n.t;
@@ -46,6 +49,21 @@ export class SmartRouteComponent {
   });
 
   readonly stops = computed(() => (this.trip.route()?.stops ?? []).map((stop) => ({ stop, level: demandLevel(stop.intensity) })));
+
+  /** The route on screen when it is one of the favourites. */
+  readonly saved = computed(() => this.favorites.findRoute(this.trip.route()?.stops ?? []));
+
+  /** Star: save the stops of this route, or remove them from the favourites. */
+  toggleStar(): void {
+    const saved = this.saved();
+    if (saved) {
+      this.favorites.removeRoute(saved._id);
+      return;
+    }
+    const stops = (this.trip.route()?.stops ?? []).map(({ name, lat, lng }) => ({ name, lat, lng }));
+    const name = [...new Set([stops[0].name, stops[stops.length - 1].name])].join(' → ');
+    this.favorites.saveRoute(name.slice(0, 100), stops);
+  }
 
   setSpeed(event: Event): void {
     this.trip.speedKmh.set(Number((event.target as HTMLSelectElement).value));

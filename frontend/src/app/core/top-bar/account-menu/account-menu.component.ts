@@ -25,8 +25,9 @@ export class AccountMenuComponent {
   readonly done = output<void>();
 
   signOut(): void {
-    this.driverService.signOut();
-    this.done.emit();
-    this.router.navigateByUrl('/signed-out');
+    this.driverService.signOut().subscribe(() => {
+      this.done.emit();
+      this.router.navigateByUrl('/login');
+    });
   }
 }

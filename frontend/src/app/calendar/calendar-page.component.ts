@@ -36,6 +36,7 @@ function fromEvent(e: CityEvent): CalendarEntry {
     sortMinutes: e.start.getHours() * 60 + e.start.getMinutes(),
     detail: e.venue.name,
     level: demandLevel(eventSize(e)),
+    eventId: e.dbId,
   };
 }
 

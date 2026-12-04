@@ -10,7 +10,9 @@ zodat de backend `$near` / `$geoWithin` kan doen ("events binnen 5 km van mijn p
 
 ```
 drivers ──< savedLocations
+   ├──< sessions, passwordResets   (indexen: Express maakt ze bij het opstarten)
    │  └──< driverLists ──> (events | savedLocations)
+   ├──< savedRoutes                (index: Express maakt hem bij het opstarten)
    ├──< routes ──> events
    └──< driverPositions
 transitHubs (irail) ──< trainMovements      transitDisturbances.stationIds ──> transitHubs
@@ -21,9 +23,12 @@ apiCache  (los, cache van externe API's)
 | Collectie | Wat | Bron | Board | Belangrijkste indexen |
 |---|---|---|---|---|
 | `drivers` | Chauffeurs + voorkeuren | App | - | `email` uniek |
+| `sessions` | Aangemelde chauffeurs (`_id` = hash van de cookie) | Express | - | `driverId`, TTL op `expiresAt` |
+| `passwordResets` | Openstaande resetlinks (`_id` = hash van de token) | Express | - | `driverId`, TTL op `expiresAt` |
 | `events` | Events met datum, uur, locatie | Events API / manueel | #4, #6 | `venue.location` 2dsphere, `startsAt`, `source+externalId` uniek |
 | `savedLocations` | Bewaarde locaties van een chauffeur | App | Could | `driverId+createdAt`, 2dsphere |
-| `driverLists` | Eigen lijsten (events + locaties) | App | Opgeslagen | `driverId+name` uniek |
+| `driverLists` | Eigen lijsten (events + locaties). Events met een ster staan in de lijst `favorites` | App | Opgeslagen | `driverId+name` uniek |
+| `savedRoutes` | Routes met een ster: naam + stops, zonder de positie van de chauffeur | App | Opgeslagen | `driverId+createdAt` |
 | `hotspotPredictions` | AI: waar wordt het straks druk (score 0..1 per tijdvenster) | AI-model | #3 | 2dsphere, `window`, TTL op `expiresAt` |
 | `routes` | Berekende A*-routes naar een event (GeoJSON LineString) | AI-model | #2 | `driverId+computedAt`, TTL 7 dagen |
 | `transitHubs` | Stations, luchthavens, haltes | De Lijn / ILine / iRail | Could | 2dsphere, `source+externalId` uniek |

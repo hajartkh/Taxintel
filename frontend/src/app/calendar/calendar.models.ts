@@ -26,6 +26,8 @@ export interface CalendarEntry {
   /** Venue of an event or the note of an agenda item. */
   detail?: string;
   level?: DemandLevel;
+  /** Set for city events from the database, so they can be starred. */
+  eventId?: string;
   /** Set for agenda items, so they can be deleted. */
   agendaId?: string;
 }

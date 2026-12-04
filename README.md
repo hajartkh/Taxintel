@@ -49,6 +49,51 @@ Lokaal zonder Docker: `cd frontend && npm install && npm start`.
 
 `main.html` en `home.html` in de hoofdmap zijn de oorspronkelijke HTML-prototypes; de Angular-app is de versie om op verder te bouwen.
 
+## Aanmelden en wachtwoord vergeten
+
+Chauffeurs maken een account op `/register` en melden aan op `/login`. Accounts staan in de MongoDB-collectie `drivers`.
+Het e-mailadres wordt (nog) niet bevestigd met een mail. Een account aanmaken kan ook met
+
+```bash
+docker compose exec backend npm run driver-link -- sam@example.com "Sam Peeters"
+```
+
+Dat toont een eenmalige link waarmee de chauffeur zelf een wachtwoord kiest. Voor een bestaand account werkt hetzelfde
+commando (zonder naam) als reset zonder mail.
+
+"Wachtwoord vergeten?" stuurt die link per mail. Zet daarvoor in `.env`:
+
+```env
+SMTP_HOST=smtp.office365.com
+SMTP_PORT=587
+SMTP_USER=naam@example.com
+SMTP_PASS=
+# Optioneel: afzender als die verschilt van SMTP_USER, en het adres van de app (standaard http://localhost:4200)
+MAIL_FROM=
+APP_URL=
+```
+
+Zonder `SMTP_HOST` werkt alles behalve het versturen van mails. Alle code staat in `backend/express_server/auth/`:
+
+| Wat | Hoe |
+|---|---|
+| Wachtwoorden | scrypt met salt, 12 tot 128 tekens |
+| Sessie | HttpOnly + SameSite=Strict cookie, 12 uur; afmelden of een reset beëindigt de sessie ook op de server |
+| Resetlink | 30 minuten geldig, werkt één keer; daarna is de chauffeur overal afgemeld |
+| Tokens | in de database staat enkel de hash |
+| Raden van wachtwoorden | max. 10 foute pogingen per account en 50 per IP per kwartier |
+| Bestaat dit account? | aanmelden en "wachtwoord vergeten" verraden het niet; registreren wel ("heeft al een account"), daarom max. 20 pogingen per IP per uur |
+
+Een nieuwe route beveiligen: `app.get('/api/...', requireDriver, ...)` in `app.js`, de chauffeur staat dan in `req.driver`.
+**Nog niet beveiligd:** de FastAPI-service (`/ai/...`, poort 8001).
+
+Tests (met een lege wegwerp-MongoDB):
+
+```bash
+docker run --rm -d --name taxintel-test-mongo -p 127.0.0.1:27018:27017 mongo:8.0
+cd backend/express_server && npm install && npm test
+```
+
 ## Treindata (iRail) - drukte rond stations
 
 Via de [iRail API](https://docs.irail.be/) (live NMBS-data, gratis, geen API-key) volgt de backend aankomsten en vertrekken

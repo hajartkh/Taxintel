@@ -46,10 +46,11 @@ export class CityDataService {
   readonly busyAreasError = signal(false);
 
   private readonly events$ = this.http.get<EventDto[]>('/api/events').pipe(
-    map((events) => events.map((event) => {
+    map((events) => events.map((event, index) => {
       const [lng, lat] = event.venue.location.coordinates;
       return {
-        id: Number.parseInt(event._id.slice(-6).replace(/\D/g, '') || '0', 10) || 0,
+        id: index + 1, // only has to be unique within this list; dbId is the lasting id
+        dbId: event._id,
         name: event.title,
         venue: {
           id: venueId(event.venue.name, lat, lng),
@@ -63,8 +64,9 @@ export class CityDataService {
         end: new Date(event.endsAt || event.startsAt),
       };
     })),
-    catchError(() => of(buildMockEvents(startOfDay(new Date())))),
     shareReplay({ bufferSize: 1, refCount: true }),
+    // After shareReplay, so a failure (e.g. an expired session) is not remembered.
+    catchError(() => of(buildMockEvents(startOfDay(new Date())))),
   );
 
   getEvents(): Observable<CityEvent[]> {

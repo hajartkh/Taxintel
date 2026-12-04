@@ -18,6 +18,8 @@ export interface Venue {
 
 export interface CityEvent {
   id: number;
+  /** Id in the database, to star the event. Demo events have none. */
+  dbId?: string;
   name: string;
   venue: Venue;
   category: EventCategory;

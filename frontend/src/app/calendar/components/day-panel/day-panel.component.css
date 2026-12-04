@@ -9,7 +9,8 @@ h2::first-letter { text-transform: uppercase; }
 .entry {
   padding: 10px 10px 10px 12px;
   display: grid;
-  grid-template-columns: 62px 1fr auto;
+  grid-template-columns: 62px 1fr;
+  grid-auto-flow: column;
   align-items: center;
   gap: 10px;
   border: 1px solid var(--tx-line);

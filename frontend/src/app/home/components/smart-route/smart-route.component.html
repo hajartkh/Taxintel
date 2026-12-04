@@ -1,11 +1,18 @@
 <div class="head">
   <div>
     <h2 class="label">{{ t('route.title') }}</h2>
-    <div class="sub">{{ basis() }}</div>
+    @if (favorites.chosenRoute(); as route) {
+      <div class="sub">{{ route.name }}</div>
+      @if (!trip.active()) {
+        <button type="button" class="recommended" (click)="favorites.chosenRoute.set(null)">{{ t('route.showRecommended') }}</button>
+      }
+    } @else {
+      <div class="sub">{{ basis() }}</div>
+    }
   </div>
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--tx-yellow)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="m12 3-1.9 5.8L4 10.7l5 3.6L7.1 20 12 16.4l4.9 3.6-1.9-5.7 5-3.6-6.1-1.9Z" />
-  </svg>
+  @if (stops().length) {
+    <app-star-button [name]="t('route.title')" [starred]="!!saved()" (toggled)="toggleStar()" />
+  }
 </div>
 
 <div class="summary">
@@ -31,7 +38,9 @@
         <div class="name">{{ item.stop.name }}</div>
         <div class="why">{{ i18n.msg(item.stop.reason) }}</div>
       </div>
-      <app-demand-badge [level]="item.level" />
+      @if (item.stop.intensity) {
+        <app-demand-badge [level]="item.level" />
+      }
     </li>
   }
 </ol>

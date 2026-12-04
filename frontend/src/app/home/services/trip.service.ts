@@ -2,6 +2,7 @@ import { DestroyRef, Injectable, NgZone, computed, effect, inject, signal } from
 import * as L from 'leaflet';
 import { Subject } from 'rxjs';
 import { I18nService, Message } from '../../core/i18n/i18n.service';
+import { FavoritesService } from '../../favorites/favorites.service';
 import { bearing } from '../../shared/utils/geo';
 import { clamp } from '../../shared/utils/math';
 import { HOME_CONFIG } from '../home.config';
@@ -42,6 +43,7 @@ export class TripService {
   private readonly toast = inject(ToastService);
   private readonly zone = inject(NgZone);
   private readonly i18n = inject(I18nService);
+  private readonly chosenRoute = inject(FavoritesService).chosenRoute;
 
   /** Where the driver stands while no trip is running (dummy GPS: click the map to move). */
   readonly driverPosition = signal(L.latLng(HOME_CONFIG.driverStart.lat, HOME_CONFIG.driverStart.lng));
@@ -76,6 +78,7 @@ export class TripService {
       const hotspots = this.store.hotspots();
       const from = this.driverPosition();
       const language = this.i18n.lang();
+      this.chosenRoute();
       const timer = setTimeout(() => void this.replan(hotspots, from, language), 350);
       onCleanup(() => clearTimeout(timer));
     });
@@ -134,7 +137,7 @@ export class TripService {
   private async replan(hotspots: Hotspot[], idlePosition: L.LatLng, language: string): Promise<void> {
     const active = this.active();
     const from = active ? this.livePosition : idlePosition;
-    const targets = this.planner.pickStops(from, hotspots);
+    const targets = this.chosenStops(active, hotspots) ?? this.planner.pickStops(from, hotspots);
     // Same stops as now? Then only refresh their demand. (While driving, the position may change freely.)
     const key =
       `${language}:` + targets.map((t) => t.id).join('|') + (active ? '' : `@${from.lat.toFixed(4)},${from.lng.toFixed(4)}`);
@@ -161,6 +164,21 @@ export class TripService {
     this.route.set(route);
     if (route.straightLine) this.info.set({ key: 'trip.straightLine' });
     else this.info.set({ key: this.active() ? 'trip.updated' : 'trip.ready' });
+  }
+
+  /** Stops still to drive of the saved route the driver chose; null = use the recommended route. */
+  private chosenStops(active: boolean, hotspots: Hotspot[]): Hotspot[] | null {
+    const chosen = this.chosenRoute();
+    if (!chosen) return null;
+    if (active) return this.route()?.stops.filter((s) => !s.done) ?? [];
+    return chosen.stops.map((s) => ({
+      ...s,
+      spread: 0,
+      intensity: 0,
+      reason: { key: 'route.savedStop' },
+      ...hotspots.find((h) => h.lat === s.lat && h.lng === s.lng), // how busy it is there now
+      id: `${chosen._id}@${s.lat},${s.lng}`,
+    }));
   }
 
   // ---------- Simulation ----------
@@ -226,6 +244,7 @@ export class TripService {
     this.status.set('idle');
     this.nav.set(null);
     this.routeKey = '';
+    this.chosenRoute.set(null); // back to the recommended route
     this.driverPosition.set(L.latLng(position.lat, position.lng)); // new object → triggers a re-plan
   }
 
