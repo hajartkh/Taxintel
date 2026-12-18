@@ -20,8 +20,8 @@
 /* Square icon button on the map */
 .icon-btn {
   position: relative;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   display: grid;
   place-items: center;
@@ -43,3 +43,30 @@
 .badge.high { color: var(--tx-red); background: rgba(255, 59, 59, 0.12); border-color: rgba(255, 59, 59, 0.35); }
 .badge.busy { color: var(--tx-orange); background: rgba(255, 138, 0, 0.12); border-color: rgba(255, 138, 0, 0.35); }
 .badge.mod { color: var(--tx-yellow); background: var(--tx-yellow-soft); border-color: rgba(255, 212, 0, 0.3); }
+
+/* "Demo" label on data that is not real yet (dummy earnings, demo events) */
+.demo-tag {
+  display: inline-block;
+  padding: 1px 6px;
+  border: 1px solid var(--tx-line-strong);
+  border-radius: 6px;
+  background: var(--tx-card-2);
+  color: var(--tx-muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+.demo-anchor { position: relative; }
+.demo-tag.corner { position: absolute; top: -8px; right: 8px; }
+
+/* Dashed "nothing here" box */
+.empty-note {
+  padding: 14px;
+  border: 1px dashed var(--tx-line);
+  border-radius: var(--tx-radius);
+  color: var(--tx-muted);
+  font-size: 13px;
+  text-align: center;
+}

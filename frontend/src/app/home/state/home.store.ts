@@ -32,7 +32,7 @@ function toShiftSlot(time: Date): { day: Date; slot: number } {
     day = addDays(day, -1);
     hours += 24;
   }
-  const slot = clamp(Math.round((hours - HOME_CONFIG.shiftStartHour) * 2), 0, HOME_CONFIG.forecastSlots - 1);
+  const slot = clamp(Math.round(((hours - HOME_CONFIG.shiftStartHour) * 60) / HOME_CONFIG.forecastSlotMinutes), 0, HOME_CONFIG.forecastSlots - 1);
   return { day, slot };
 }
 
@@ -50,12 +50,13 @@ export class HomeStore {
   readonly events = toSignal(this.cityData.getEvents(), { initialValue: [] as CityEvent[] });
   readonly busyAreas = toSignal(this.cityData.getBusyAreas(), { initialValue: [] as BusyArea[] });
   readonly busyAreasError = this.cityData.busyAreasError.asReadonly();
+  readonly eventsAreDemo = this.cityData.eventsAreDemo.asReadonly();
   readonly venues = toSignal(this.cityData.getVenues(), { initialValue: [] as Venue[] });
 
   // ---------- UI state ----------
-  /** Selected calendar day; the forecast covers 06:00 that day until 05:30 the next morning. */
+  /** Selected calendar day; the forecast covers 06:00 that day until 05:45 the next morning. */
   readonly day = signal(startOfDay(new Date()), { equal: sameTime });
-  /** Forecast time as a half-hour slot after 06:00 (0 … 47). */
+  /** Forecast time as a quarter-hour slot after 06:00 (0 … 95). */
   readonly slot = signal(0);
   /** True while the forecast follows the real clock ("Now"). */
   readonly live = signal(true);
@@ -77,7 +78,7 @@ export class HomeStore {
   /** True when the week strip shows the current week (starting today); no earlier weeks then. */
   readonly stripIsCurrent = computed(() => daysBetween(this.shiftToday(), this.stripStart()) <= 0);
   readonly forecastTime = computed(
-    () => new Date(this.day().getTime() + (HOME_CONFIG.shiftStartHour + this.slot() * 0.5) * HOUR_MS),
+    () => new Date(this.day().getTime() + (HOME_CONFIG.shiftStartHour + (this.slot() * HOME_CONFIG.forecastSlotMinutes) / 60) * HOUR_MS),
   );
   readonly hotspots = computed(() => computeHotspots(this.forecastTime(), this.busyAreas(), this.events()));
   /** Hotspots of the backend AI model for the hour after the forecast time (null = AI service offline). */
@@ -85,7 +86,7 @@ export class HomeStore {
     toObservable(this.forecastTime).pipe(debounceTime(250), switchMap((time) => this.ai.getHotspots(time))),
     { initialValue: null },
   );
-  readonly aiHotspotsError = this.ai.error.asReadonly();
+  readonly aiUnavailable = this.ai.unavailable.asReadonly();
   readonly dayEvents = computed(() => eventsOnDay(this.events(), this.day()));
   readonly hasHiddenLayers = computed(() => Object.values(this.layers()).some((visible) => !visible));
   readonly places = computed<Place[]>(() => [

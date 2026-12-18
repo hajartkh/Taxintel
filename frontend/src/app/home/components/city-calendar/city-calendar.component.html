@@ -6,7 +6,12 @@
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
       </a>
     </h2>
-    <div class="sub">{{ dateLabel() }}</div>
+    <div class="sub">
+      {{ dateLabel() }}
+      @if (store.eventsAreDemo()) {
+        <span class="demo-tag" [title]="t('data.demoEvents')">{{ t('data.demo') }}</span>
+      }
+    </div>
   </div>
   <div class="arrows">
     <button type="button" [attr.aria-label]="t('cal.prevWeek')" [disabled]="store.stripIsCurrent()" (click)="store.prevWeek()">
@@ -51,13 +56,13 @@
           <div class="name">{{ item.event.name }}</div>
           <div class="venue">{{ item.event.venue.name }}</div>
         </div>
-        <app-demand-badge [level]="item.level" />
+        <app-demand-badge [level]="item.level" [hint]="t('demand.atPeak')" />
       </button>
       @if (item.event.dbId; as id) {
         <app-star-button [name]="item.event.name" [starred]="favorites.eventIds().has(id)" (toggled)="favorites.toggleEvent(id)" />
       }
     </div>
   } @empty {
-    <div class="empty">{{ t('cal.noEvents') }}</div>
+    <div class="empty-note">{{ t('cal.noEvents') }}</div>
   }
 </div>

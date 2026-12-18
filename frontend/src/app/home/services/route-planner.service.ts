@@ -1,10 +1,21 @@
 import { Injectable } from '@angular/core';
 import * as L from 'leaflet';
 import '../../shared/leaflet/leaflet-plugins'; // adds L.Routing
-import { distanceMeters } from '../../shared/utils/geo';
+import { LatLngLike, distanceMeters } from '../../shared/utils/geo';
 import { HOME_CONFIG } from '../home.config';
-import { clusterHotspots } from '../logic/demand-model';
+import { clusterHotspots, demandLevel } from '../logic/demand-model';
 import { Hotspot, PlannedRoute, RouteInstruction, RouteStop } from '../models/home.models';
+
+/** Minutes a driver spends at a hotspot before driving on (used to estimate the next arrival). */
+export const STOP_MINUTES = 5;
+/** Streets are not straight: the driven distance is about this much longer than as the crow flies. */
+const DETOUR = 1.3;
+
+/** When the driver arrives after `meters` from `from` (straight-line distance, unless `detour` = 1). */
+export function arrivalTime(from: Date, meters: number, detour = DETOUR): Date {
+  const seconds = (meters * detour) / (HOME_CONFIG.avgCitySpeedKmh / 3.6);
+  return new Date(from.getTime() + seconds * 1000);
+}
 
 /** Fields of an OSRM instruction that the @types package does not declare. */
 interface OsrmInstruction extends L.Routing.IInstruction {
@@ -33,33 +44,78 @@ export class RoutePlannerService {
   }
 
   /**
-   * Best hotspots (demand vs. distance), ordered as a nearest-neighbour tour from `from`.
-   * Hotspots within 350 m of the driver are skipped: the driver is already there.
+   * Best hotspots to drive past, leaving at `start`. Time-aware: every candidate is judged on how busy
+   * it will be when the driver gets there (`demandAt` gives the hotspots at any moment), so a place
+   * that only gets busy later (an event that ends at 03:00) is not visited too early.
+   * Stops are picked one by one (demand at arrival vs. distance from the previous stop).
+   * Hotspots within 350 m of the driver or of an earlier stop are skipped: the driver is already there.
    */
-  pickStops(from: L.LatLng, hotspots: Hotspot[]): Hotspot[] {
-    const candidates = clusterHotspots(hotspots)
+  pickStops(from: L.LatLng, start: Date, demandAt: (time: Date) => Hotspot[]): Hotspot[] {
+    const cache = new Map<number, Hotspot[]>();
+    const clustersAt = (time: Date): Hotspot[] => {
+      const minute = Math.round(time.getTime() / 60_000);
+      let clusters = cache.get(minute);
+      if (!clusters) cache.set(minute, (clusters = clusterHotspots(demandAt(new Date(minute * 60_000)))));
+      return clusters;
+    };
+    /** The hotspot at `place` at `time` (null = nothing busy there then). */
+    const at = (place: LatLngLike, time: Date): Hotspot | null =>
+      clustersAt(time).find((c) => distanceMeters(c, place) < 450) ?? null;
+
+    const picked: Hotspot[] = [];
+    const visited: LatLngLike[] = [from];
+    let current: LatLngLike = from;
+    let time = start;
+    while (picked.length < HOME_CONFIG.maxStops) {
+      let best: { spot: Hotspot; score: number } | null = null;
+      for (const candidate of clustersAt(time)) {
+        if (visited.some((v) => distanceMeters(v, candidate) <= 350)) continue;
+        const eta = arrivalTime(time, distanceMeters(current, candidate));
+        const spot = at(candidate, eta);
+        if (!spot || spot.intensity < 0.25) continue;
+        const score = spot.intensity / (1 + distanceMeters(current, candidate) / 4000);
+        if (!best || score > best.score) best = { spot: { ...spot, lat: candidate.lat, lng: candidate.lng, eta }, score };
+      }
+      if (!best) break;
+      picked.push(best.spot);
+      visited.push(best.spot);
+      current = best.spot;
+      time = new Date(best.spot.eta!.getTime() + STOP_MINUTES * 60_000);
+    }
+    if (picked.length) return picked;
+
+    // Quiet hours: still drive towards the two best places, nearest first.
+    const quiet = clustersAt(start)
       .filter((c) => distanceMeters(from, c) > 350)
-      .map((c) => ({ spot: c, score: c.intensity / (1 + distanceMeters(from, c) / 4000) }));
+      .sort((a, b) => b.intensity - a.intensity)
+      .slice(0, 2)
+      .sort((a, b) => distanceMeters(from, a) - distanceMeters(from, b));
+    let prev: LatLngLike = from;
+    time = start;
+    return quiet.map((spot) => {
+      time = arrivalTime(time, distanceMeters(prev, spot));
+      prev = spot;
+      return { ...spot, eta: time };
+    });
+  }
 
-    let picked = candidates
-      .filter((c) => c.spot.intensity >= 0.25)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, HOME_CONFIG.maxStops)
-      .map((c) => c.spot);
-    if (!picked.length) {
-      // Quiet hours: still drive towards the two best places.
-      picked = candidates.sort((a, b) => b.spot.intensity - a.spot.intensity).slice(0, 2).map((c) => c.spot);
+  /**
+   * Busy hotspots (demand at least "busy") that the route drives right past without stopping.
+   * The caller adds them as stops, so the driver does not pass a crowd on the way.
+   */
+  passedHotspots(route: PlannedRoute, start: Date, demandAt: (time: Date) => Hotspot[]): Hotspot[] {
+    const stops = route.stops;
+    const found: Array<Hotspot & { at: number }> = [];
+    for (const spot of clusterHotspots(demandAt(start))) {
+      if (stops.some((s) => distanceMeters(s, spot) <= 350)) continue;
+      if (distanceMeters(route.path[0], spot) <= 350) continue; // where the driver already is
+      const index = nearestIndex(route.path, L.latLng(spot.lat, spot.lng), 0);
+      if (route.path[index].distanceTo([spot.lat, spot.lng]) > 150) continue;
+      const eta = arrivalTime(start, route.cum[index], 1); // distance along the streets
+      const now = clusterHotspots(demandAt(eta)).find((c) => distanceMeters(c, spot) < 450);
+      if (now && demandLevel(now.intensity) !== 'mod') found.push({ ...now, lat: spot.lat, lng: spot.lng, eta, at: route.cum[index] });
     }
-
-    const ordered: Hotspot[] = [];
-    let current: { lat: number; lng: number } = from;
-    while (picked.length) {
-      picked.sort((a, b) => distanceMeters(current, a) - distanceMeters(current, b));
-      const next = picked.shift()!;
-      ordered.push(next);
-      current = next;
-    }
-    return ordered;
+    return found.sort((a, b) => a.at - b.at).map(({ at, ...spot }) => spot);
   }
 
   /** Street route from `from` past all `targets`. Falls back to straight lines when OSRM is unreachable. */

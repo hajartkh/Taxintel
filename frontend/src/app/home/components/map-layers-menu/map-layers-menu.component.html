@@ -1,7 +1,12 @@
 <div class="label">{{ t('layers.show') }}</div>
 @for (layer of layerOptions; track layer.key) {
   <button class="switch-row" type="button" role="switch" [attr.aria-checked]="store.layers()[layer.key]" (click)="store.toggleLayer(layer.key)">
-    <span>{{ t(layer.label) }}</span>
+    <span>
+      {{ t(layer.label) }}
+      @if (layer.key === 'ai' && store.aiUnavailable()) {
+        <small class="offline">{{ t('data.offline') }}</small>
+      }
+    </span>
     <span class="switch" aria-hidden="true"></span>
   </button>
 }

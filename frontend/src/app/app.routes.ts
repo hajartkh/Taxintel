@@ -64,5 +64,10 @@ export const routes: Routes = [
     canActivate: [signedIn],
     loadComponent: () => import('./route-finder/route-finder.component').then((m) => m.RouteFinderComponent),
   },
-  { path: '**', redirectTo: '' },
+  {
+    // Unknown address: say so (with a way back) instead of silently opening the home page.
+    path: '**',
+    title: 'notFound.title',
+    loadComponent: () => import('./not-found/not-found.component').then((m) => m.NotFoundComponent),
+  },
 ];

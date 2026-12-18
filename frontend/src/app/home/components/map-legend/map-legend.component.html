@@ -5,7 +5,13 @@
     <span class="key"><span class="swatch busy"></span>{{ t('demand.busy') }}</span>
     <span class="key"><span class="swatch venue"></span>{{ t('legend.venue') }}</span>
     <span class="key"><span class="swatch line"></span>{{ t('legend.route') }}</span>
-    <span class="key"><span class="swatch ai"></span>{{ t('legend.ai') }}</span>
+    <span class="key"><span class="swatch line later"></span>{{ t('legend.routeLater') }}</span>
+    <span class="key" [class.off]="store.aiUnavailable()">
+      <span class="swatch ai"></span>{{ t('legend.ai') }}
+      @if (store.aiUnavailable()) {
+        <small class="offline">{{ t('data.offline') }}</small>
+      }
+    </span>
   </div>
   <div class="hint">{{ t('legend.hint') }}</div>
 </div>

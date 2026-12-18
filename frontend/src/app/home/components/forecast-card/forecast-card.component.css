@@ -33,6 +33,8 @@
 .head .label { color: var(--tx-yellow); font-size: 10px; }
 
 .now {
+  min-width: var(--tx-touch);
+  min-height: var(--tx-touch);
   padding: 2px 9px;
   border-radius: 7px;
   border: 1px solid var(--tx-line);
@@ -45,9 +47,15 @@
 .time { font-size: 16px; font-weight: 800; margin: 4px 0 6px; }
 .time span { color: var(--tx-muted); font-size: 12px; font-weight: 600; }
 
-input[type='range'] { width: 100%; margin: 0; accent-color: var(--tx-yellow); }
+input[type='range'] { width: 100%; height: max(16px, var(--tx-touch)); margin: 0; accent-color: var(--tx-yellow); }
 .ticks { display: flex; justify-content: space-between; margin-top: 3px; color: var(--tx-faint); font-size: 9px; font-weight: 700; }
 
-@media (max-width: 600px) {
+/*
+ * Narrow map (phone, tablet, small window): below the toolbar, so an opened search field
+ * and the fullscreen button never slide over the card. While driving also below the
+ * yellow turn-by-turn banner, which then takes the top of the map.
+ */
+@container demand-map (max-width: 780px) {
   :host { top: 64px; }
+  :host-context(.driving) { top: 150px; }
 }

@@ -3,8 +3,11 @@ import { I18nService } from '../../../core/i18n/i18n.service';
 import { addDays, formatLongDate, isSameDay, startOfWeek, toIsoDate, weekdayShort } from '../../../shared/utils/time';
 import { CalendarEntry } from '../../calendar.models';
 
-/** Entries shown per day cell; the rest is summarised as "+2 more". */
-const MAX_CHIPS = 3;
+/**
+ * Entries shown per day cell; the rest is summarised as "+2 more".
+ * Two, so their titles can use two lines instead of being cut off after a few letters.
+ */
+const MAX_CHIPS = 2;
 
 /** Classic month view, Monday to Sunday, with the entries of each day as chips. */
 @Component({

@@ -24,7 +24,7 @@ h2::first-letter { text-transform: uppercase; }
 .title { font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
 .detail { margin-top: 2px; color: var(--tx-muted); font-size: 12px; overflow-wrap: anywhere; }
 
-.delete { width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--tx-muted); }
+.delete { width: max(30px, var(--tx-touch)); height: max(30px, var(--tx-touch)); display: grid; place-items: center; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--tx-muted); }
 .delete:hover { border-color: rgba(255, 59, 59, 0.35); background: rgba(255, 59, 59, 0.1); color: var(--tx-red); }
 
 .empty { padding: 14px; border: 1px dashed var(--tx-line); border-radius: var(--tx-radius); color: var(--tx-muted); font-size: 13px; text-align: center; }

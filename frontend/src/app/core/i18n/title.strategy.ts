@@ -1,4 +1,4 @@
-import { Injectable, effect, inject } from '@angular/core';
+import { Injectable, effect, inject, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterStateSnapshot, TitleStrategy } from '@angular/router';
 import { I18nService, TranslationKey } from './i18n.service';
@@ -11,15 +11,21 @@ import { I18nService, TranslationKey } from './i18n.service';
 export class TranslatedTitleStrategy extends TitleStrategy {
   private readonly title = inject(Title);
   private readonly i18n = inject(I18nService);
-  private key: TranslationKey | null = null;
+  /** A signal, so the effect below also runs again when the page changes. */
+  private readonly key = signal<TranslationKey | null>(null);
 
   constructor() {
     super();
-    effect(() => this.title.setTitle(this.key ? `TaxIntel · ${this.i18n.t(this.key)}` : 'TaxIntel'));
+    // Reads both the page key and (through t) the language: a language change updates the tab too.
+    effect(() => {
+      const key = this.key();
+      this.title.setTitle(key ? `TaxIntel · ${this.i18n.t(key)}` : 'TaxIntel');
+    });
   }
 
   override updateTitle(snapshot: RouterStateSnapshot): void {
-    this.key = (this.buildTitle(snapshot) as TranslationKey | undefined) ?? null;
-    this.title.setTitle(this.key ? `TaxIntel · ${this.i18n.t(this.key)}` : 'TaxIntel');
+    const key = (this.buildTitle(snapshot) as TranslationKey | undefined) ?? null;
+    this.key.set(key);
+    this.title.setTitle(key ? `TaxIntel · ${this.i18n.t(key)}` : 'TaxIntel'); // right away, not after the next change detection
   }
 }

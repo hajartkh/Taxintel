@@ -9,7 +9,8 @@
   --tx-line-strong: #3a3a3a;
   --tx-text: #f4f4f4;
   --tx-muted: #8b8b8b;
-  --tx-faint: #5c5c5c;
+  /* Still ≥ 4.5:1 on the darkest cards (WCAG AA for small text); #5c5c5c was only 2.9:1. */
+  --tx-faint: #858585;
   --tx-yellow: #ffd400;
   --tx-yellow-soft: #ffd40022;
   --tx-red: #ff3b3b;
@@ -18,6 +19,13 @@
   --tx-radius: 12px;
   --tx-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
   --tx-font: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+/* Touch screens: tap targets of at least 44×44 px, easy to hit in the car (WCAG 2.5.5).
+   Components use it as max(<own size>, var(--tx-touch)). */
+:root { --tx-touch: 0px; }
+@media (pointer: coarse) {
+  :root { --tx-touch: 44px; }
 }
 
 * { box-sizing: border-box; }

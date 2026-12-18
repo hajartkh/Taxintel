@@ -11,8 +11,13 @@
       autocomplete="off"
       [placeholder]="t('form.titlePlaceholder')"
       [class.invalid]="form.controls.title.invalid && form.controls.title.touched"
+      [attr.aria-invalid]="form.controls.title.invalid && form.controls.title.touched"
+      aria-describedby="tx-title-error"
     />
   </label>
+  @if (form.controls.title.touched && (form.controls.title.hasError('required') || form.controls.title.hasError('pattern'))) {
+    <p class="error" id="tx-title-error" role="alert">{{ t('form.titleRequired') }}</p>
+  }
 
   <div class="row">
     <label class="field date">
@@ -31,6 +36,27 @@
   @if (form.hasError('endBeforeStart')) {
     <p class="error" role="alert">{{ t('form.endBeforeStart') }}</p>
   }
+
+  <div class="row two">
+    <label class="field">
+      <span>{{ t('form.location') }}</span>
+      <input type="text" formControlName="location" maxlength="100" autocomplete="off" list="tx-agenda-places" [placeholder]="t('form.locationPlaceholder')" />
+      <datalist id="tx-agenda-places">
+        @for (venue of venues(); track venue.id) {
+          <option [value]="venue.name"></option>
+        }
+      </datalist>
+    </label>
+    <label class="field">
+      <span>{{ t('form.crowd') }}</span>
+      <select formControlName="crowd">
+        <option value="">{{ t('form.crowdUnknown') }}</option>
+        @for (level of crowdLevels; track level) {
+          <option [value]="level">{{ crowdLabel(level) }}</option>
+        }
+      </select>
+    </label>
+  </div>
 
   <label class="field">
     <span>{{ t('form.note') }}</span>

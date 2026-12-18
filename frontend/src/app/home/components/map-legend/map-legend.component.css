@@ -9,6 +9,8 @@
 .label { color: var(--tx-muted); margin-bottom: 8px; font-size: 10px; }
 .grid { display: grid; grid-template-columns: auto auto; gap: 6px 16px; }
 .key { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.key.off .swatch { opacity: 0.35; }
+.offline { color: var(--tx-red); font-size: 11px; font-weight: 700; }
 .hint { color: var(--tx-faint); margin-top: 8px; font-size: 11px; }
 
 .swatch { flex: none; width: 10px; height: 10px; border-radius: 50%; }
@@ -16,6 +18,7 @@
 .swatch.busy { background: var(--tx-orange); }
 .swatch.venue { background: #111; border: 2px solid var(--tx-yellow); }
 .swatch.ai { background: radial-gradient(circle, #d10000 0%, #ff6a00 45%, rgba(255, 224, 102, 0.3) 100%); }
+.swatch.line.later { background: repeating-linear-gradient(90deg, var(--tx-yellow) 0 3px, transparent 3px 7px); box-shadow: none; opacity: 0.8; }
 .swatch.line { width: 18px; height: 4px; border-radius: 2px; background: var(--tx-yellow); box-shadow: 0 0 6px var(--tx-yellow); }
 
 @media (max-width: 1000px) {

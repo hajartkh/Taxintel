@@ -15,13 +15,15 @@ export const LANGUAGES: ReadonlyArray<{ code: Lang; short: string; label: string
 const LOCALES: Record<Lang, string> = { en: 'en-GB', nl: 'nl-BE', fr: 'fr-BE' };
 
 const STORAGE_KEY = 'taxintel.lang';
+/** The drivers are in Antwerp: Dutch until they pick another language. */
+const DEFAULT_LANG: Lang = 'nl';
 
 function loadLang(): Lang {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    return LANGUAGES.some((l) => l.code === saved) ? (saved as Lang) : 'en';
+    return LANGUAGES.some((l) => l.code === saved) ? (saved as Lang) : DEFAULT_LANG;
   } catch {
-    return 'en'; // storage unavailable (private mode, server rendering)
+    return DEFAULT_LANG; // storage unavailable (private mode, server rendering)
   }
 }
 

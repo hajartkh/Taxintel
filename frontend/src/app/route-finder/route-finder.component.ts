@@ -1,5 +1,6 @@
 import { AfterViewInit, Component, ElementRef, OnDestroy, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import * as L from 'leaflet';
 import { I18nService, Message } from '../core/i18n/i18n.service';
 import '../shared/leaflet/leaflet-plugins'; // adds L.Routing (loads Leaflet first, see that file)
@@ -14,7 +15,7 @@ L.Icon.Default.mergeOptions({
 @Component({
   selector: 'app-route-finder',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './route-finder.component.html',
   styleUrl: './route-finder.component.css', // styleUrls: [...] on Angular < 17
 })

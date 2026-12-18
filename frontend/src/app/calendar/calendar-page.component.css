@@ -8,7 +8,7 @@
 .title .label { color: var(--tx-muted); }
 h1 { margin: 2px 0 0; font-size: 24px; font-weight: 800; text-transform: capitalize; }
 .back, .arrows button, .today {
-  height: 34px;
+  height: max(34px, var(--tx-touch));
   display: grid;
   place-items: center;
   border: 1px solid var(--tx-line);
@@ -16,13 +16,13 @@ h1 { margin: 2px 0 0; font-size: 24px; font-weight: 800; text-transform: capital
   background: var(--tx-card);
   color: var(--tx-text);
 }
-.back { width: 34px; text-decoration: none; }
+.back { width: max(34px, var(--tx-touch)); text-decoration: none; }
 .back:hover, .arrows button:hover, .today:not(:disabled):hover { border-color: var(--tx-line-strong); }
 
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .today { padding: 0 14px; font-size: 13px; font-weight: 700; }
 .arrows { display: flex; gap: 4px; }
-.arrows button { width: 34px; }
+.arrows button { width: max(34px, var(--tx-touch)); }
 
 .legend { margin: 0 6px; padding: 0; display: flex; gap: 14px; list-style: none; color: var(--tx-muted); font-size: 12px; font-weight: 700; }
 .legend li { display: flex; align-items: center; gap: 6px; }
@@ -30,7 +30,7 @@ h1 { margin: 2px 0 0; font-size: 24px; font-weight: 800; text-transform: capital
 .legend .event::before { background: var(--tx-yellow); }
 .legend .agenda::before { background: var(--tx-green); }
 
-.add { height: 36px; padding: 0 14px; display: flex; align-items: center; gap: 6px; border: 0; border-radius: 10px; background: var(--tx-yellow); color: #000; font-size: 14px; font-weight: 800; }
+.add { height: max(36px, var(--tx-touch)); padding: 0 14px; display: flex; align-items: center; gap: 6px; border: 0; border-radius: 10px; background: var(--tx-yellow); color: #000; font-size: 14px; font-weight: 800; }
 .add:hover { filter: brightness(1.08); }
 
 .panel { flex: none; width: 380px; min-height: 0; overflow-y: auto; border-left: 1px solid var(--tx-line); background: var(--tx-panel); }

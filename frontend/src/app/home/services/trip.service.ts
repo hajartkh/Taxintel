@@ -2,14 +2,15 @@ import { DestroyRef, Injectable, NgZone, computed, effect, inject, signal } from
 import * as L from 'leaflet';
 import { Subject } from 'rxjs';
 import { I18nService, Message } from '../../core/i18n/i18n.service';
+import { SimulationService } from '../../core/simulation.service';
 import { FavoritesService } from '../../favorites/favorites.service';
 import { bearing } from '../../shared/utils/geo';
 import { clamp } from '../../shared/utils/math';
 import { HOME_CONFIG } from '../home.config';
-import { demandLevel } from '../logic/demand-model';
+import { computeHotspots, demandLevel } from '../logic/demand-model';
 import { Hotspot, PlannedRoute } from '../models/home.models';
 import { HomeStore } from '../state/home.store';
-import { RoutePlannerService } from './route-planner.service';
+import { RoutePlannerService, STOP_MINUTES, arrivalTime } from './route-planner.service';
 import { ToastService } from './toast.service';
 
 export type TripStatus = 'idle' | 'driving' | 'paused';
@@ -49,7 +50,8 @@ export class TripService {
   readonly driverPosition = signal(L.latLng(HOME_CONFIG.driverStart.lat, HOME_CONFIG.driverStart.lng));
   readonly route = signal<PlannedRoute | null>(null);
   readonly status = signal<TripStatus>('idle');
-  readonly speedKmh = signal<number>(HOME_CONFIG.speedOptions[0]);
+  /** Simulated speed, set on the Settings page. */
+  readonly speedKmh = inject(SimulationService).speedKmh;
   readonly follow = signal(true);
   /** Status line under the smart route (a message, so it follows a language change). */
   readonly info = signal<Message | null>(null);
@@ -76,10 +78,11 @@ export class TripService {
     // A new language also re-plans, so the turn instructions are in that language.
     effect((onCleanup) => {
       const hotspots = this.store.hotspots();
+      const start = this.store.forecastTime(); // the route is planned for the time on the forecast slider
       const from = this.driverPosition();
       const language = this.i18n.lang();
       this.chosenRoute();
-      const timer = setTimeout(() => void this.replan(hotspots, from, language), 350);
+      const timer = setTimeout(() => void this.replan(hotspots, start, from, language), 350);
       onCleanup(() => clearTimeout(timer));
     });
 
@@ -134,21 +137,23 @@ export class TripService {
   }
 
   // ---------- Planning ----------
-  private async replan(hotspots: Hotspot[], idlePosition: L.LatLng, language: string): Promise<void> {
+  private async replan(hotspots: Hotspot[], start: Date, idlePosition: L.LatLng, language: string): Promise<void> {
     const active = this.active();
     const from = active ? this.livePosition : idlePosition;
-    const targets = this.chosenStops(active, hotspots) ?? this.planner.pickStops(from, hotspots);
+    const demandAt = (time: Date) => computeHotspots(time, this.store.busyAreas(), this.store.events());
+    const chosen = this.chosenStops(active, hotspots);
+    const targets = chosen ?? this.planner.pickStops(from, start, demandAt);
     // Same stops as now? Then only refresh their demand. (While driving, the position may change freely.)
     const key =
       `${language}:` + targets.map((t) => t.id).join('|') + (active ? '' : `@${from.lat.toFixed(4)},${from.lng.toFixed(4)}`);
     if (key === this.routeKey) {
-      this.route.update((r) => r && {
+      this.route.update((r) => r && withArrivalTimes({
         ...r,
         stops: r.stops.map((s) => {
           const t = targets.find((x) => x.id === s.id);
           return t ? { ...s, intensity: t.intensity, reason: t.reason } : s;
         }),
-      });
+      }, active ? new Date() : start));
       return;
     }
     this.routeKey = key;
@@ -156,8 +161,20 @@ export class TripService {
 
     const request = ++this.request;
     this.info.set({ key: 'trip.calculating' });
-    const route = await this.planner.plan(from, targets, language);
+    let route = await this.planner.plan(from, targets, language);
     if (request !== this.request) return; // a newer request is underway
+
+    // Does the recommended route drive right past another busy place? Then stop there too.
+    if (!chosen && !route.straightLine) {
+      const passed = this.planner.passedHotspots(route, start, demandAt).slice(0, 2);
+      if (passed.length) {
+        const all = [...targets, ...passed].sort((a, b) => stopDistance(route, a) - stopDistance(route, b));
+        route = await this.planner.plan(from, all, language);
+        if (request !== this.request) return;
+      }
+    }
+    // Arrival times along the real streets (shown per stop)
+    route = withArrivalTimes(route, active ? new Date() : start);
 
     this.travelled = 0;
     this.seg = 0;
@@ -265,6 +282,28 @@ export class TripService {
     const mps = this.speedKmh() / 3.6;
     this.info.set({ key: 'trip.progress', params: { km: this.i18n.number(left / 1000, 2), min: Math.ceil(left / mps / 60) } });
   }
+}
+
+/** How far along `route` a place lies (for putting stops in driving order). */
+function stopDistance(route: PlannedRoute, place: { lat: number; lng: number }): number {
+  let best = 0;
+  let bestDistance = Infinity;
+  route.path.forEach((p, i) => {
+    const d = p.distanceTo([place.lat, place.lng]);
+    if (d < bestDistance) {
+      bestDistance = d;
+      best = route.cum[i];
+    }
+  });
+  return best;
+}
+
+/** Expected arrival per stop, from the distance along the route (+ a few minutes at every earlier stop). */
+function withArrivalTimes(route: PlannedRoute, start: Date): PlannedRoute {
+  return {
+    ...route,
+    stops: route.stops.map((stop, i) => ({ ...stop, eta: new Date(arrivalTime(start, stop.at, 1).getTime() + i * STOP_MINUTES * 60_000) })),
+  };
 }
 
 function toTurn(modifier?: string): Turn {

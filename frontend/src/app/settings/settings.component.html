@@ -31,4 +31,17 @@
       }
     </div>
   </section>
+
+  <section class="card">
+    <h2 class="label">{{ t('settings.demo') }}</h2>
+    <p class="hint">{{ t('settings.demoHint') }}</p>
+    <label class="field">
+      <span>{{ t('settings.simSpeed') }}</span>
+      <select (change)="setSpeed($event)">
+        @for (speed of speeds; track speed) {
+          <option [value]="speed" [selected]="speed === simulation.speedKmh()">{{ speed }} km/h</option>
+        }
+      </select>
+    </label>
+  </section>
 </div>

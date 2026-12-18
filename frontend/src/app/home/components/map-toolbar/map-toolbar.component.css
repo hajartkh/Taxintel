@@ -12,16 +12,16 @@
 .searchbox {
   display: flex;
   align-items: center;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   overflow: hidden;
   transition: width 0.3s ease;
 }
-.searchbox.open { width: 300px; max-width: calc(100vw - 178px); border-color: var(--tx-line-strong); }
+.searchbox.open { width: 300px; max-width: calc(100vw - 186px); border-color: var(--tx-line-strong); }
 .searchbox button {
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   padding: 0;
   display: grid;
   place-items: center;

@@ -18,11 +18,12 @@ Angular 18 (standalone components, signals) met Leaflet voor de kaart.
 | `/` | `home/home.component` | Homepagina chauffeur: heatmap van drukke zones, locatie chauffeur, aanbevolen route, stadskalender. Via de filterknop: lagen aan/uit en kaartstijl (donker of licht) |
 | `/calendar` | `calendar/calendar-page.component` | Maandkalender: stadsevents + eigen agendapunten (toevoegen/verwijderen). Te openen via de titel "City calendar" op de homepagina |
 | `/account` | `account/account.component` | Favoriete events en routes bekijken, hernoemen en verwijderen. Via het accountmenu |
-| `/settings` | `settings/settings.component` | Instellingen: profiel en taal. Via het accountmenu |
+| `/settings` | `settings/settings.component` | Instellingen: profiel, taal en de snelheid van de rijsimulatie (demo). Via het accountmenu |
 | `/login` | `auth/login.component` | Aanmelden. Alle andere pagina's sturen hierheen als je niet aangemeld bent |
 | `/register` | `auth/register.component` | Account maken |
 | `/forgot-password`, `/reset-password` | `auth/…` | Resetlink aanvragen en nieuw wachtwoord kiezen |
 | `/route-finder` | `route-finder/route-finder.component` | Eerste routeplanner (prototype uit `main.html`) |
+| andere adressen | `not-found/not-found.component` | "Pagina niet gevonden" met een knop terug naar de kaart |
 
 De pagina's worden lazy geladen (`app.routes.ts`): Leaflet wordt pas gedownload als een kaartpagina opent.
 
@@ -85,6 +86,7 @@ src/
 ### Vertalingen
 
 De taal kies je in het accountmenu of op `/settings` en wordt per toestel onthouden (`localStorage`, `taxintel.lang`).
+Zolang er niets gekozen is, staat de app in het Nederlands (`DEFAULT_LANG` in `core/i18n/i18n.service.ts`).
 Teksten staan in `core/i18n/translations.ts`: Engels is de bron, NL en FR moeten elke sleutel vertalen (TypeScript
 controleert dat). In een component:
 

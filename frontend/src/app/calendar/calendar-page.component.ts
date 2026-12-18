@@ -47,7 +47,8 @@ function fromAgenda(item: AgendaItem): CalendarEntry {
     title: item.title,
     time: item.start ? (item.end ? `${item.start}–${item.end}` : item.start) : '',
     sortMinutes: minutesOf(item.start),
-    detail: item.note,
+    detail: [item.location, item.note].filter(Boolean).join(' · ') || undefined,
+    level: item.crowd,
     agendaId: item.id,
   };
 }

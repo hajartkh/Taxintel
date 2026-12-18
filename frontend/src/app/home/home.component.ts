@@ -44,8 +44,12 @@ export class HomeComponent {
     }
   });
 
+  private readonly store = inject(HomeStore);
+
   onStart(): void {
     const starting = this.trip.status() === 'idle';
+    // On a narrow map the open forecast card would cover the turn-by-turn banner.
+    if (starting && window.innerWidth <= 780) this.store.forecastOpen.set(false);
     this.trip.toggle();
     // On a phone the panel sits below the map: bring the map into view.
     if (starting && window.innerWidth <= 1000) {

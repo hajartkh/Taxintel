@@ -24,7 +24,7 @@
       </span>
       <span class="chips">
         @for (e of cell.shown; track e.key) {
-          <span [class]="'chip ' + e.kind">
+          <span [class]="'chip ' + e.kind" [attr.title]="(e.time ? e.time + ' ' : '') + e.title">
             @if (e.startTime) {
               <b>{{ e.startTime }}</b>
             }

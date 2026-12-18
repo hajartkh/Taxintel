@@ -9,6 +9,10 @@ export interface AgendaItem {
   /** "HH:MM"; empty = all day. */
   start?: string;
   end?: string;
+  /** Where it is, e.g. "Luchthaven Deurne" or a venue from the city calendar. */
+  location?: string;
+  /** How busy the driver expects it to be there. */
+  crowd?: DemandLevel;
   note?: string;
 }
 

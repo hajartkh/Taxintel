@@ -11,13 +11,14 @@ import { MapLayersMenuComponent } from '../map-layers-menu/map-layers-menu.compo
   templateUrl: './map-toolbar.component.html',
   styleUrl: './map-toolbar.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:click)': 'onDocumentClick($event)' },
+  host: { '(document:click)': 'onDocumentClick($event)', '(document:keydown.escape)': 'onEscape()' },
 })
 export class MapToolbarComponent {
   readonly store = inject(HomeStore);
   readonly t = inject(I18nService).t;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly searchInput = viewChild.required<ElementRef<HTMLInputElement>>('searchInput');
+  private readonly filterButton = viewChild.required<ElementRef<HTMLButtonElement>>('filterButton');
 
   readonly fullscreen = input(false);
   readonly search = output<string>();
@@ -56,6 +57,13 @@ export class MapToolbarComponent {
       const input = this.searchInput().nativeElement;
       if (!input.value.trim() && document.activeElement !== input) this.searchOpen.set(false);
     }, 200);
+  }
+
+  /** Escape closes the layer menu and puts the focus back on its button. */
+  onEscape(): void {
+    if (!this.filterOpen()) return;
+    this.filterOpen.set(false);
+    this.filterButton().nativeElement.focus();
   }
 
   onDocumentClick(event: MouseEvent): void {

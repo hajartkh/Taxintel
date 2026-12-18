@@ -44,7 +44,8 @@ export interface AiHotspotResult {
 @Injectable({ providedIn: 'root' })
 export class AiHotspotsService {
   private readonly http = inject(HttpClient);
-  readonly error = signal<string | null>(null);
+  /** True when the last request failed (AI service offline): the map then says so instead of looking quiet. */
+  readonly unavailable = signal(false);
 
   /** Hotspots for the hour starting at `from`; null when the AI service is not running. */
   getHotspots(from: Date, minutes = 60): Observable<AiHotspotResult | null> {
@@ -52,9 +53,9 @@ export class AiHotspotsService {
     return this.http
       .get<AiHotspotResult>('/ai/hotspots', { params: { from: from.toISOString(), to: to.toISOString() } })
       .pipe(
-        tap(() => this.error.set(null)),
+        tap(() => this.unavailable.set(false)),
         catchError(() => {
-          this.error.set('AI-hotspots konden niet worden geladen');
+          this.unavailable.set(true);
           return of(null);
         }),
       );

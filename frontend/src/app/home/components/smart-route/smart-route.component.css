@@ -32,11 +32,16 @@ h2 { margin: 0; }
 .done { opacity: 0.45; }
 .done .num { background: #333; color: #999; }
 .name { font-size: 14px; font-weight: 700; }
+.eta { margin-left: 4px; color: var(--tx-yellow); font-size: 12px; font-weight: 700; white-space: nowrap; }
+
+/* "Based on the forecast for …": opens the forecast slider to plan for another time */
+.basis { min-height: var(--tx-touch); display: block; padding: 0; border: 0; background: none; text-align: left; }
+.basis:hover .change { text-decoration: underline; }
+.change { margin-left: 4px; color: var(--tx-yellow); font-weight: 700; white-space: nowrap; }
 .why { font-size: 12px; color: var(--tx-muted); }
 
 /* ---------- Simulation options ---------- */
 .options { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 13px; color: var(--tx-muted); }
-.options label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
-.options select { padding: 5px 8px; border: 1px solid var(--tx-line); border-radius: 8px; background: var(--tx-card); color: var(--tx-text); font: inherit; }
-.options input { accent-color: var(--tx-yellow); }
+.options label { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; } /* whole row is the touch target */
+.options input { width: 20px; height: 20px; margin: 0; accent-color: var(--tx-yellow); }
 .info { min-height: 16px; margin-top: 10px; font-size: 12px; color: var(--tx-muted); }

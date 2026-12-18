@@ -10,9 +10,11 @@ export const HOME_CONFIG = {
   avgCitySpeedKmh: 30,
   /** Maximum number of hotspots in a recommended route. */
   maxStops: 3,
-  /** The forecast slider covers one "taxi night": 06:00 of the selected day until 05:30 the next morning. */
+  /**
+   * The forecast slider covers one "taxi night": 06:00 of the selected day until 05:45 the next morning,
+   * in steps of a quarter of an hour (so "peak at 23:15" can be shown exactly).
+   */
   shiftStartHour: 6,
-  forecastSlots: 48,
-  /** Simulated driving speeds (km/h); the higher ones are for demos. */
-  speedOptions: [50, 100, 300, 1000],
+  forecastSlotMinutes: 15,
+  forecastSlots: 96,
 } as const;

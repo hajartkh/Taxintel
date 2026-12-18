@@ -38,9 +38,12 @@
   border-radius: 4px;
   font-size: 11px;
   font-weight: 600;
-  line-height: 1.45;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  line-height: 1.35;
+  /* Up to two lines, then "…": short titles stay readable in a narrow day cell */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
 }
 .chip b { font-weight: 800; }
 .chip.event { border-color: var(--tx-yellow); background: var(--tx-yellow-soft); }

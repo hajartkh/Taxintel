@@ -17,11 +17,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import * as L from 'leaflet';
 import '../../../shared/leaflet/leaflet-plugins'; // adds L.heatLayer
 import { SmoothHeatLayer } from '../../../shared/leaflet/smooth-heat-layer';
-import { I18nService } from '../../../core/i18n/i18n.service';
+import { I18nService, TranslationKey } from '../../../core/i18n/i18n.service';
+import { bearing } from '../../../shared/utils/geo';
 import { formatTime } from '../../../shared/utils/time';
 import { AiHotspotResult } from '../../data/ai-hotspots.service';
 import { HOME_CONFIG } from '../../home.config';
-import { clusterHotspots, demandLevel, eventSize, peakPickupTime } from '../../logic/demand-model';
+import { clusterHotspots, demandLevel, eventIntensity, eventSize, peakPickupTime } from '../../logic/demand-model';
 import { toHeatPoints } from '../../logic/heat-points';
 import { CityEvent, EventCategory, Hotspot, MapFocus, MapTheme, PlannedRoute } from '../../models/home.models';
 import { ToastService } from '../../services/toast.service';
@@ -48,6 +49,9 @@ const ROUTE_CASING: Record<MapTheme, L.PolylineOptions> = {
   dark: { color: '#ffd400', weight: 16, opacity: 0.16 },
   light: { color: '#111111', weight: 10, opacity: 0.85 },
 };
+
+/** A GPS position further than this from Antwerp is not used (the app only covers Antwerp). */
+const GPS_MAX_DISTANCE_M = 40_000;
 
 /** AI hotspots (backend model): smooth heat, transparent at the edge and red in the centre. */
 const AI_GRADIENT = { 0.15: '#ffe066', 0.4: '#ffb000', 0.65: '#ff6a00', 0.85: '#ff2a00', 1: '#d10000' };
@@ -77,13 +81,14 @@ const CATEGORY_ICON: Record<EventCategory, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class.fullscreen]': 'fullscreen()',
+    '[class.driving]': 'trip.active()',
     '(document:fullscreenchange)': 'onFullscreenChange()',
     '(document:keydown.escape)': 'onEscape()',
   },
 })
 export class DemandMapComponent implements AfterViewInit {
   private readonly store = inject(HomeStore);
-  private readonly trip = inject(TripService);
+  readonly trip = inject(TripService);
   private readonly toast = inject(ToastService);
   private readonly i18n = inject(I18nService);
   private readonly zone = inject(NgZone);
@@ -104,6 +109,9 @@ export class DemandMapComponent implements AfterViewInit {
   private surge!: L.Marker;
   private routeGlow!: L.Polyline;
   private routeLine!: L.Polyline;
+  /** The part of the route after the next stop: dashed, so it is clear what comes first. */
+  private routeLater!: L.Polyline;
+  private readonly arrowLayer = L.layerGroup();
   private readonly areaLabels = L.layerGroup();
   private readonly eventLayer = L.layerGroup();
   private readonly routeLayer = L.layerGroup();
@@ -112,6 +120,7 @@ export class DemandMapComponent implements AfterViewInit {
   private baseLayers: L.TileLayer[] = [];
   private hasFitted = false;
   private forecastWasOpen = false;
+  private popupOpen = false;
 
   ngAfterViewInit(): void {
     // Outside the zone: Leaflet's many DOM events must not trigger change detection.
@@ -121,8 +130,39 @@ export class DemandMapComponent implements AfterViewInit {
   }
 
   // ---------- Toolbar actions ----------
+  /**
+   * "My position": the real GPS position when the device gives one (and it lies in the Antwerp area);
+   * otherwise the simulated position, with a message why.
+   */
   locate(): void {
-    this.map.flyTo(this.trip.currentPosition(), 15, { duration: 0.6 });
+    const fallback = (key: TranslationKey) => {
+      this.toast.show(this.i18n.t(key), 4500);
+      this.map.flyTo(this.trip.currentPosition(), 15, { duration: 0.6 });
+    };
+    if (this.trip.active()) {
+      this.map.flyTo(this.trip.currentPosition(), 15, { duration: 0.6 }); // the trip is simulated
+      return;
+    }
+    if (!('geolocation' in navigator)) {
+      fallback('gps.unavailable');
+      return;
+    }
+    this.toast.show(this.i18n.t('gps.searching'));
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) =>
+        this.zone.run(() => {
+          const here = L.latLng(coords.latitude, coords.longitude);
+          if (here.distanceTo([HOME_CONFIG.mapCenter.lat, HOME_CONFIG.mapCenter.lng]) > GPS_MAX_DISTANCE_M) {
+            fallback('gps.outside');
+            return;
+          }
+          this.trip.moveDriver(here);
+          this.toast.show(this.i18n.t('gps.found'));
+          this.map.flyTo(here, 15, { duration: 0.6 });
+        }),
+      (error) => this.zone.run(() => fallback(error.code === error.PERMISSION_DENIED ? 'gps.denied' : 'gps.unavailable')),
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 30_000 },
+    );
   }
 
   search(query: string): void {
@@ -158,7 +198,32 @@ export class DemandMapComponent implements AfterViewInit {
   }
 
   onEscape(): void {
-    if (this.fullscreen() && !this.document.fullscreenElement) this.setFullscreen(false);
+    const toolbar = this.toolbar();
+    if (toolbar.filterOpen() || toolbar.searchOpen()) return; // Escape first closes that menu (see the toolbar)
+    if (!this.fullscreen()) return;
+    if (this.document.fullscreenElement) void this.document.exitFullscreen(); // onFullscreenChange does the rest
+    else this.setFullscreen(false);
+  }
+
+  /** A menu of the toolbar or the top bar is open (a click on the map then only closes it). */
+  private menuOpen(): boolean {
+    const toolbar = this.toolbar();
+    return toolbar.filterOpen() || toolbar.searchOpen() || !!this.document.querySelector('app-top-bar [aria-expanded="true"]');
+  }
+
+  /** Slide the map a bit when the layer menu opens on top of the driver. */
+  private keepDriverVisible(): void {
+    const menu = this.host.nativeElement.querySelector('app-map-layers-menu');
+    if (!menu) return;
+    const box = this.mapEl().nativeElement.getBoundingClientRect();
+    const r = menu.getBoundingClientRect();
+    const rect = { left: r.left - box.left - 30, right: r.right - box.left + 30, top: r.top - box.top - 30, bottom: r.bottom - box.top + 30 };
+    const p = this.map.latLngToContainerPoint(this.trip.currentPosition());
+    if (p.x < rect.left || p.x > rect.right || p.y < rect.top || p.y > rect.bottom) return;
+    const toRight = rect.right - p.x; // move the map right, so the driver comes out on the right of the menu
+    const down = rect.bottom - p.y; // or down, below it
+    const fitsRight = rect.right < box.width - 30;
+    this.map.panBy(fitsRight && toRight <= down ? [-toRight, 0] : [0, -down]);
   }
 
   private setFullscreen(on: boolean): void {
@@ -186,7 +251,14 @@ export class DemandMapComponent implements AfterViewInit {
 
     this.routeGlow = L.polyline([], { pane: 'routePane', ...ROUTE_CASING.dark, interactive: false });
     this.routeLine = L.polyline([], { pane: 'routePane', color: '#ffd400', weight: 5, opacity: 0.95, lineJoin: 'round', interactive: false });
-    this.routeLayer.addLayer(this.routeGlow).addLayer(this.routeLine).addLayer(this.stopLayer).addTo(map);
+    this.routeLater = L.polyline([], { pane: 'routePane', color: '#ffd400', weight: 4, opacity: 0.6, dashArray: '2 10', lineCap: 'round', interactive: false });
+    this.routeLayer
+      .addLayer(this.routeLater)
+      .addLayer(this.routeGlow)
+      .addLayer(this.routeLine)
+      .addLayer(this.arrowLayer)
+      .addLayer(this.stopLayer)
+      .addTo(map);
     this.eventLayer.addTo(map);
     this.areaLabels.addTo(map);
 
@@ -203,14 +275,25 @@ export class DemandMapComponent implements AfterViewInit {
       interactive: false,
     }).addTo(map);
 
-    map.on('zoomend', () => this.scaleHeat());
+    map.on('zoomend', () => {
+      this.scaleHeat();
+      this.drawPath(this.trip.remainingPath(), this.trip.route()); // arrow spacing follows the zoom
+    });
     this.scaleHeat();
 
     // Click the map = simulated GPS: move the driver there.
-    map.on('click', (e: L.LeafletMouseEvent) => this.zone.run(() => this.trip.moveDriver(e.latlng)));
+    // Not when the click only closes something (a menu, the search field or a popup).
+    let closingClick = false;
+    map.on('preclick', () => (closingClick = this.popupOpen || this.menuOpen()));
+    map.on('click', (e: L.LeafletMouseEvent) => {
+      if (closingClick) return;
+      this.zone.run(() => this.trip.moveDriver(e.latlng));
+    });
 
     // Slide the forecast away while an event popup is open, then bring it back.
     // Deferred: a popup can also close while an effect redraws the markers, and effects may not write signals.
+    map.on('popupopen', () => (this.popupOpen = true));
+    map.on('popupclose', () => (this.popupOpen = false));
     map.on('popupopen', () =>
       queueMicrotask(() =>
         this.zone.run(() => {
@@ -276,16 +359,27 @@ export class DemandMapComponent implements AfterViewInit {
     effect(() => this.applyTheme(this.store.mapTheme()), { injector });
     effect(() => this.renderHeat(this.store.hotspots(), this.store.layers().heat), { injector });
     effect(() => this.renderAi(this.store.aiHotspots(), this.store.layers().ai), { injector });
+    // Tell the driver when data is missing, instead of showing a map that just looks quiet.
+    // (untracked: the toast writes its own signals and must not make these effects re-run.)
     effect(() => {
-      const message = this.store.aiHotspotsError();
-      if (message) this.toast.show(message);
+      if (this.store.aiUnavailable() && this.store.layers().ai) untracked(() => this.toast.show(this.i18n.t('data.aiUnavailable'), 5000));
     }, { injector });
     effect(() => {
-      if (this.store.busyAreasError()) this.toast.show(this.i18n.t('data.stationsUnavailable'));
+      if (this.store.busyAreasError()) untracked(() => this.toast.show(this.i18n.t('data.stationsUnavailable'), 5000));
+    }, { injector });
+    effect(() => {
+      if (this.store.eventsAreDemo()) untracked(() => this.toast.show(this.i18n.t('data.demoEvents'), 5000));
     }, { injector });
     effect(() => this.renderEvents(this.store.dayEvents(), this.store.layers().events), { injector });
-    effect(() => this.renderRoute(this.trip.route(), this.store.layers().route), { injector });
+    effect(() => {
+      this.store.dayEvents(); // also redraw the stops when the event pins change (stop badges sit on them)
+      this.store.layers().events;
+      this.renderRoute(this.trip.route(), this.store.layers().route);
+    }, { injector });
     effect(() => this.renderDriver(this.trip.driverPosition()), { injector });
+    effect(() => {
+      if (this.toolbar().filterOpen()) setTimeout(() => this.keepDriverVisible()); // after the menu is drawn
+    }, { injector });
 
     this.trip.frames$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((frame) => this.onFrame(frame));
     this.store.focus$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((focus) => this.focus(focus));
@@ -369,19 +463,23 @@ export class DemandMapComponent implements AfterViewInit {
     if (visible) this.routeLayer.addTo(this.map);
     else this.routeLayer.remove();
 
-    const remaining = untracked(() => this.trip.remainingPath());
-    this.routeGlow.setLatLngs(remaining);
-    this.routeLine.setLatLngs(remaining);
+    this.drawPath(untracked(() => this.trip.remainingPath()), route);
 
     this.stopLayer.clearLayers();
     route?.stops.forEach((stop, i) => {
-      L.marker([stop.lat, stop.lng], {
+      // A stop at an event venue: the number becomes a small badge on the corner of the event pin,
+      // so the pin itself stays visible and clickable (clicking the badge opens the event too).
+      const eventMarker = this.eventMarkerAt(stop);
+      const marker = L.marker([stop.lat, stop.lng], {
         pane: 'stopPane',
         title: stop.name,
-        icon: L.divIcon({ className: '', html: `<div class="tx-stop-pin${stop.done ? ' done' : ''}">${i + 1}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }),
+        icon: eventMarker
+          ? L.divIcon({ className: '', html: `<div class="tx-stop-pin badge${stop.done ? ' done' : ''}">${i + 1}</div>`, iconSize: [22, 22], iconAnchor: [-5, 27] })
+          : L.divIcon({ className: '', html: `<div class="tx-stop-pin${stop.done ? ' done' : ''}">${i + 1}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }),
       })
-        .bindTooltip(`${escapeHtml(stop.name)} — ${escapeHtml(this.i18n.msg(stop.reason))}`, { direction: 'top', offset: [0, -12] })
+        .bindTooltip(`${escapeHtml(stop.name)} — ${escapeHtml(this.i18n.msg(stop.reason))}`, { direction: 'top', offset: eventMarker ? [16, -28] : [0, -12] })
         .addTo(this.stopLayer);
+      if (eventMarker) marker.on('click', () => eventMarker.openPopup());
     });
 
     // Show the whole recommendation once, together with the other busy places
@@ -398,6 +496,59 @@ export class DemandMapComponent implements AfterViewInit {
     }
   }
 
+  /**
+   * The route still to drive: solid up to the next stop, dashed after it, with arrows that
+   * show the direction (where the route comes back along the same street, the order stays clear).
+   */
+  private drawPath(remaining: L.LatLng[], route: PlannedRoute | null): void {
+    const next = route?.stops.find((s) => !s.done);
+    const split = next && remaining.length > 1 ? nearestIndex(remaining, L.latLng(next.lat, next.lng)) : remaining.length - 1;
+    const now = remaining.slice(0, Math.max(split, 0) + 1);
+    const later = split < remaining.length - 1 ? remaining.slice(split) : [];
+    this.routeGlow.setLatLngs(now);
+    this.routeLine.setLatLngs(now);
+    this.routeLater.setLatLngs(later);
+
+    this.arrowLayer.clearLayers();
+    // About one arrow per 90 px on screen (and never closer than 300 m)
+    const metresPerPixel = (40_075_016 * Math.cos((this.map.getCenter().lat * Math.PI) / 180)) / 2 ** (this.map.getZoom() + 8);
+    const spacing = Math.max(300, 90 * metresPerPixel);
+    const addArrows = (path: L.LatLng[], cls: string) => {
+      let sinceLast = spacing * 0.6; // first arrow shortly after the start
+      for (let i = 1; i < path.length; i++) {
+        const a = path[i - 1];
+        const b = path[i];
+        const d = a.distanceTo(b);
+        sinceLast += d;
+        if (sinceLast < spacing || d < 1) continue;
+        sinceLast = 0;
+        const mid = L.latLng((a.lat + b.lat) / 2, (a.lng + b.lng) / 2);
+        L.marker(mid, {
+          pane: 'routePane',
+          interactive: false,
+          keyboard: false,
+          icon: L.divIcon({
+            className: '',
+            html: `<div class="tx-route-arrow ${cls}" style="transform: rotate(${bearing(a, b).toFixed(0)}deg)"></div>`,
+            iconSize: [14, 14],
+            iconAnchor: [7, 7],
+          }),
+        }).addTo(this.arrowLayer);
+      }
+    };
+    addArrows(now, 'now');
+    addArrows(later, 'later');
+  }
+
+  /** The event pin (if any) at the place of a route stop. */
+  private eventMarkerAt(point: { lat: number; lng: number }): L.Marker | undefined {
+    if (!this.store.layers().events) return undefined;
+    for (const marker of this.eventMarkers.values()) {
+      if (marker.getLatLng().distanceTo([point.lat, point.lng]) < 60) return marker;
+    }
+    return undefined;
+  }
+
   private renderDriver(position: L.LatLng): void {
     this.car.setLatLng(position);
     if (!untracked(this.trip.active)) this.setHeading(0);
@@ -408,10 +559,7 @@ export class DemandMapComponent implements AfterViewInit {
     this.car.setLatLng(frame.position);
     this.setHeading(frame.heading);
     if (this.trip.follow()) this.map.panTo(frame.position, { animate: false });
-    if (frame.remaining) {
-      this.routeGlow.setLatLngs(frame.remaining);
-      this.routeLine.setLatLngs(frame.remaining);
-    }
+    if (frame.remaining) this.drawPath(frame.remaining, this.trip.route());
   }
 
   private setHeading(degrees: number): void {
@@ -429,8 +577,10 @@ export class DemandMapComponent implements AfterViewInit {
 
   /** Popup content, built with DOM APIs (no HTML strings with event data). */
   private eventPopup(ev: CityEvent): HTMLElement {
-    const level = demandLevel(eventSize(ev));
+    const level = demandLevel(eventSize(ev)); // at the peak (same as the pin and the calendar)
     const peak = peakPickupTime(ev);
+    const forecast = this.store.forecastTime();
+    const levelNow = demandLevel(eventIntensity(ev, forecast)); // at the forecast time (same moment as the route)
     const el = (tag: string, className: string, text = ''): HTMLElement => {
       const node = this.document.createElement(tag);
       node.className = className;
@@ -456,7 +606,8 @@ export class DemandMapComponent implements AfterViewInit {
       el('div', 'tx-popup-sub', `${ev.venue.name} · ${this.i18n.relativeDay(ev.start)} ${formatTime(ev.start)}–${formatTime(ev.end)}`),
       row(t('popup.visitors'), el('b', '', `~${ev.attendance.toLocaleString(this.i18n.locale(), { notation: 'compact', maximumFractionDigits: 1 })}`)),
       row(t('popup.peak'), el('b', '', formatTime(peak))),
-      row(t('popup.demand'), el('span', `badge ${level}`, t(`demand.${level}`))),
+      row(t('popup.peakDemand'), el('span', `badge ${level}`, t(`demand.${level}`))),
+      row(t('popup.demandAt', { time: formatTime(forecast) }), el('span', `badge ${levelNow}`, t(`demand.${levelNow}`))),
       button,
     );
     return root;
@@ -465,6 +616,20 @@ export class DemandMapComponent implements AfterViewInit {
 
 function categoryIcon(category: EventCategory): string {
   return `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${CATEGORY_ICON[category]}</svg>`;
+}
+
+/** Index of the point of `path` closest to `point`. */
+function nearestIndex(path: L.LatLng[], point: L.LatLng): number {
+  let best = 0;
+  let bestDistance = Infinity;
+  path.forEach((p, i) => {
+    const d = p.distanceTo(point);
+    if (d < bestDistance) {
+      bestDistance = d;
+      best = i;
+    }
+  });
+  return best;
 }
 
 function escapeHtml(text: string): string {

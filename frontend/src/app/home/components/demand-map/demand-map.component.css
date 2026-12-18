@@ -4,6 +4,8 @@
   display: block;
   overflow: hidden;
   background: #0b0b0b;
+  /* The overlays adapt to the width of the map, not of the window (see forecast-card). */
+  container: demand-map / inline-size;
 }
 
 /* CSS fallback for fullscreen (e.g. iPhone has no Fullscreen API for elements) */

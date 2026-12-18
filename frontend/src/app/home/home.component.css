@@ -55,7 +55,7 @@ h1 { margin: 0; font-size: 22px; font-weight: 800; }
 .section { margin-bottom: 22px; }
 .section + .section { padding-top: 20px; border-top: 1px solid var(--tx-line); }
 
-.panel-foot { display: flex; gap: 8px; padding: 14px 22px 20px; border-top: 1px solid var(--tx-line); }
+.panel-foot { display: flex; gap: 8px; padding: 14px 22px 20px; border-top: 1px solid var(--tx-line); background: var(--tx-panel); }
 .cta {
   flex: 1;
   height: 56px;
@@ -72,25 +72,20 @@ h1 { margin: 0; font-size: 22px; font-weight: 800; }
   box-shadow: 0 8px 26px rgba(255, 212, 0, 0.25);
 }
 .cta:hover:not(:disabled) { filter: brightness(1.05); }
-.end {
-  width: 56px;
-  height: 56px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--tx-line);
-  border-radius: var(--tx-radius);
-  background: var(--tx-card);
-}
 
 /* ---------- Tablet / phone: map on top, panel below ---------- */
 @media (max-width: 1000px) {
   :host { flex-direction: column; }
-  .map { flex: none; height: 65vh; }
+  /* Never taller than what is left of the screen under the top bars (e.g. when zoomed in) */
+  .map { flex: none; height: min(65vh, 100dvh - 150px); }
   .panel { width: 100%; border-left: 0; border-top: 1px solid var(--tx-line); }
+  /* The start button stays at the bottom of the screen instead of two screens down */
+  .panel-foot { position: sticky; bottom: 0; z-index: 1000; box-shadow: 0 -8px 20px #000; }
 }
 
 @media (max-width: 600px) {
   h1 { font-size: 19px; }
+  .demo-anchor { width: 100%; }
   .stats { width: 100%; }
   .panel-scroll { padding: 18px 14px 8px; }
   .panel-foot { padding: 12px 14px 16px; }

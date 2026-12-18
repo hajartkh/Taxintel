@@ -7,7 +7,10 @@
         <button type="button" class="recommended" (click)="favorites.chosenRoute.set(null)">{{ t('route.showRecommended') }}</button>
       }
     } @else {
-      <div class="sub">{{ basis() }}</div>
+      <button type="button" class="sub basis" [title]="t('route.pickTime')" (click)="pickTime()">
+        {{ basis() }}
+        <span class="change">{{ t('route.changeTime') }}</span>
+      </button>
     }
   </div>
   @if (stops().length) {
@@ -35,7 +38,12 @@
     <li [class.done]="item.stop.done">
       <span class="num">{{ i + 1 }}</span>
       <div>
-        <div class="name">{{ item.stop.name }}</div>
+        <div class="name">
+          {{ item.stop.name }}
+          @if (item.eta) {
+            <span class="eta">{{ t('route.eta', { time: item.eta }) }}</span>
+          }
+        </div>
         <div class="why">{{ i18n.msg(item.stop.reason) }}</div>
       </div>
       @if (item.stop.intensity) {
@@ -46,14 +54,6 @@
 </ol>
 
 <div class="options">
-  <label>
-    {{ t('route.speed') }}
-    <select (change)="setSpeed($event)">
-      @for (speed of speedOptions; track speed) {
-        <option [value]="speed" [selected]="speed === trip.speedKmh()">{{ speed }} km/h{{ speed > 100 ? ' ' + t('route.demo') : '' }}</option>
-      }
-    </select>
-  </label>
-  <label><input type="checkbox" [checked]="trip.follow()" (change)="setFollow($event)" /> {{ t('route.follow') }}</label>
+  <label class="follow"><input type="checkbox" [checked]="trip.follow()" (change)="setFollow($event)" /> {{ t('route.follow') }}</label>
 </div>
 <div class="info" aria-live="polite">{{ info() }}</div>

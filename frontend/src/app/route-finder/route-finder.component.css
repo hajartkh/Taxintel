@@ -1,8 +1,24 @@
 :host { display: flex; flex-direction: column; height: 100%; width: 100%; }
+
+/* Same dark look as the rest of the app (the light bar made its texts unreadable) */
 .bar {
   display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center;
-  padding: 8px 12px; background: #f4f4f4; border-bottom: 1px solid #ddd;
+  padding: 8px 14px; background: var(--tx-panel); border-bottom: 1px solid var(--tx-line);
+  color: var(--tx-text); font-size: 13px;
 }
-.info { flex: 1; min-width: 220px; }
-.bar button, .bar select { padding: 6px 10px; cursor: pointer; }
+.back {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px;
+  color: var(--tx-muted); font-weight: 700; text-decoration: none;
+}
+.back:hover { color: var(--tx-yellow); }
+h1 { margin: 0; font-size: 18px; font-weight: 800; }
+.info { flex: 1; min-width: 220px; color: var(--tx-muted); }
+.bar label { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--tx-muted); font-weight: 600; }
+.bar input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--tx-yellow); }
+.bar button, .bar select {
+  min-height: 44px; padding: 6px 12px; cursor: pointer;
+  border: 1px solid var(--tx-line); border-radius: 10px;
+  background: var(--tx-card); color: var(--tx-text); font: inherit; font-weight: 700;
+}
+.bar button:first-of-type:not(:disabled) { background: var(--tx-yellow); border-color: var(--tx-yellow); color: #000; }
 .map { flex: 1; width: 100%; }

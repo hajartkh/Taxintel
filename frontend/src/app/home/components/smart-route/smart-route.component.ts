@@ -24,7 +24,6 @@ export class SmartRouteComponent {
   private readonly store = inject(HomeStore);
   readonly i18n = inject(I18nService);
   readonly t = this.i18n.t;
-  readonly speedOptions = HOME_CONFIG.speedOptions;
 
   readonly basis = computed(() => {
     const t = this.store.forecastTime();
@@ -48,7 +47,14 @@ export class SmartRouteComponent {
     return info ? this.i18n.msg(info) : '';
   });
 
-  readonly stops = computed(() => (this.trip.route()?.stops ?? []).map((stop) => ({ stop, level: demandLevel(stop.intensity) })));
+  /** Stops with their demand level and expected arrival (the level is for that moment). */
+  readonly stops = computed(() =>
+    (this.trip.route()?.stops ?? []).map((stop) => ({
+      stop,
+      level: demandLevel(stop.intensity),
+      eta: stop.eta && !stop.done ? formatTime(stop.eta) : null,
+    })),
+  );
 
   /** The route on screen when it is one of the favourites. */
   readonly saved = computed(() => this.favorites.findRoute(this.trip.route()?.stops ?? []));
@@ -65,8 +71,14 @@ export class SmartRouteComponent {
     this.favorites.saveRoute(name.slice(0, 100), stops);
   }
 
-  setSpeed(event: Event): void {
-    this.trip.speedKmh.set(Number((event.target as HTMLSelectElement).value));
+  /** The time of the route is the time on the forecast slider: open it, so the driver can pick another time. */
+  pickTime(): void {
+    this.store.forecastOpen.set(true);
+    setTimeout(() => {
+      const slider = document.querySelector<HTMLInputElement>('app-forecast-card input[type="range"]');
+      slider?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      slider?.focus({ preventScroll: true });
+    }, 350); // after the card has slid open
   }
 
   setFollow(event: Event): void {

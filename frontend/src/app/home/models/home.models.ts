@@ -54,6 +54,8 @@ export interface Hotspot {
   /** Why it is busy, translated in the UI ("Train arrivals", "Concert · ends 23:00"). */
   reason: Message;
   eventId?: number;
+  /** As a stop of a route: when the driver is expected to get there (demand and reason are for that moment). */
+  eta?: Date;
 }
 
 /** Something the driver can search for on the map. */

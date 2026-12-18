@@ -44,6 +44,8 @@ function venueId(name: string, lat: number, lng: number): string {
 export class CityDataService {
   private readonly http = inject(HttpClient);
   readonly busyAreasError = signal(false);
+  /** True when the real events could not be loaded and the demo events are shown instead. */
+  readonly eventsAreDemo = signal(false);
 
   private readonly events$ = this.http.get<EventDto[]>('/api/events').pipe(
     map((events) => events.map((event, index) => {
@@ -64,9 +66,14 @@ export class CityDataService {
         end: new Date(event.endsAt || event.startsAt),
       };
     })),
+    tap(() => this.eventsAreDemo.set(false)),
     shareReplay({ bufferSize: 1, refCount: true }),
     // After shareReplay, so a failure (e.g. an expired session) is not remembered.
-    catchError(() => of(buildMockEvents(startOfDay(new Date())))),
+    // The page says that these are demo events, so they are not mistaken for real ones.
+    catchError(() => {
+      this.eventsAreDemo.set(true);
+      return of(buildMockEvents(startOfDay(new Date())));
+    }),
   );
 
   getEvents(): Observable<CityEvent[]> {
